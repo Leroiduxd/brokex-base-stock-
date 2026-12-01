@@ -302,7 +302,7 @@ export const TradingChart: React.FC<TradingChartProps> = ({ symbol, currentPrice
   }, [marketPositions, symbol, state.assets, currentPrice]);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[var(--bg-canvas)]">
+    <div className="relative h-full w-full overflow-hidden bg-[var(--surface-1)]">
       {/* Lightweight Charts Canvas fills 100% of remaining height */}
       <div ref={containerRef} className="h-full w-full" />
 

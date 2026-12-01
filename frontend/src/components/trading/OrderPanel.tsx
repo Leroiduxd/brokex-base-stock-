@@ -4,6 +4,7 @@ import { OpenForm } from '@/components/trading/order-panel/OpenForm';
 import { CloseForm } from '@/components/trading/order-panel/CloseForm';
 import { ConfirmSheet } from '@/components/trading/order-panel/ConfirmSheet';
 import { useOrderPanelState } from '@/components/trading/order-panel/useOrderPanelState';
+import { formatUsd } from '@/lib/math';
 import type { MarketSymbol } from '@/types/protocol';
 import { cn } from '@/lib/cn';
 
@@ -11,12 +12,21 @@ interface OrderPanelProps {
   symbol: MarketSymbol;
   presetCloseTarget?: { symbol: MarketSymbol; direction: 'LONG' | 'SHORT'; pct?: number } | null;
   onClearPreset?: () => void;
+  externalDirection?: 'LONG' | 'SHORT' | null;
+  onClearExternalDirection?: () => void;
 }
 
-export const OrderPanel: React.FC<OrderPanelProps> = ({ symbol, presetCloseTarget, onClearPreset }) => {
+export const OrderPanel: React.FC<OrderPanelProps> = ({
+  symbol,
+  presetCloseTarget,
+  onClearPreset,
+  externalDirection,
+  onClearExternalDirection,
+}) => {
   const { t } = useTranslation();
   const {
     state,
+    assetCfg,
     snap,
     maxLevX,
     minLevX,
@@ -52,12 +62,22 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({ symbol, presetCloseTarge
     borrowAprPct,
     liquidationDistancePct,
     closePreview,
+    accountSummary,
     validationError,
     handleConfirmExecute,
   } = useOrderPanelState(symbol, presetCloseTarget, onClearPreset);
 
-  const ctaLabel =
-    actionTab === 'OPEN'
+  React.useEffect(() => {
+    if (externalDirection) {
+      setActionTab('OPEN');
+      setDirection(externalDirection);
+      onClearExternalDirection?.();
+    }
+  }, [externalDirection, setActionTab, setDirection, onClearExternalDirection]);
+
+  const ctaLabel = submitting
+    ? t('trade.confirming')
+    : actionTab === 'OPEN'
       ? openMode === 'MARKET'
         ? direction === 'LONG'
           ? t('trade.openLongBtn', { symbol })
@@ -70,12 +90,12 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({ symbol, presetCloseTarge
         : t('trade.placeCloseOrderBtn', { type: closeMode.replace('_', ' ') });
 
   return (
-    <div className="terminal-panel flex h-full flex-col overflow-hidden">
-      {/* 1. Open | Close: small text tabs with sliding 2px accent underline */}
-      <div className="relative grid grid-cols-2 border-b border-[var(--separator)]">
+    <div className="flex h-full flex-col overflow-hidden bg-[var(--surface-1)]">
+      {/* a. Open | Close text tabs, 36px, sliding 2px accent underline */}
+      <div className="relative grid h-9 shrink-0 grid-cols-2 border-b border-[var(--separator)]">
         <div
           className={cn(
-            'pointer-events-none absolute bottom-0 left-0 h-[2px] w-1/2 bg-[var(--accent)] transition-transform duration-250',
+            'pointer-events-none absolute bottom-0 left-0 h-[2px] w-1/2 bg-[var(--accent)] transition-transform duration-200',
             actionTab === 'OPEN' ? 'translate-x-0' : 'translate-x-full',
           )}
           style={{ transitionTimingFunction: 'var(--ease-apple)' }}
@@ -84,7 +104,7 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({ symbol, presetCloseTarge
           type="button"
           onClick={() => setActionTab('OPEN')}
           className={cn(
-            'py-3 text-[13px] font-medium transition-colors duration-200',
+            'text-[13px] font-medium transition-colors',
             actionTab === 'OPEN'
               ? 'text-[var(--text-primary)]'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
@@ -96,7 +116,7 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({ symbol, presetCloseTarge
           type="button"
           onClick={() => setActionTab('CLOSE')}
           className={cn(
-            'py-3 text-[13px] font-medium transition-colors duration-200',
+            'text-[13px] font-medium transition-colors',
             actionTab === 'CLOSE'
               ? 'text-[var(--text-primary)]'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
@@ -106,12 +126,13 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({ symbol, presetCloseTarge
         </button>
       </div>
 
-      <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-4">
-        {/* 2. Direction: ONE segmented control (40px high, surface-2 track, low-opacity direction fill + border) */}
-        <div className="relative grid h-10 shrink-0 grid-cols-2 rounded-[10px] bg-[var(--surface-2)] p-1">
+      {/* Main Form Body (12px horizontal padding, internal scroll fallback on <720px) */}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
+        {/* b. Long | Short segmented control, 32px */}
+        <div className="relative grid h-8 shrink-0 grid-cols-2 rounded-[8px] bg-[var(--surface-2)] p-0.5">
           <div
             className={cn(
-              'pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-[8px] border transition-transform duration-250',
+              'pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-[6px] border transition-transform duration-200',
               direction === 'LONG'
                 ? 'translate-x-0 border-[var(--positive)] bg-[var(--positive-bg)]'
                 : 'translate-x-full border-[var(--negative)] bg-[var(--negative-bg)]',
@@ -122,7 +143,7 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({ symbol, presetCloseTarge
             type="button"
             onClick={() => setDirection('LONG')}
             className={cn(
-              'relative z-10 rounded-[8px] text-[13px] font-semibold transition-colors duration-200',
+              'relative z-10 rounded-[6px] text-[12px] font-semibold transition-colors',
               direction === 'LONG'
                 ? 'text-[var(--positive)]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
@@ -134,7 +155,7 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({ symbol, presetCloseTarge
             type="button"
             onClick={() => setDirection('SHORT')}
             className={cn(
-              'relative z-10 rounded-[8px] text-[13px] font-semibold transition-colors duration-200',
+              'relative z-10 rounded-[6px] text-[12px] font-semibold transition-colors',
               direction === 'SHORT'
                 ? 'text-[var(--negative)]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
@@ -144,7 +165,7 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({ symbol, presetCloseTarge
           </button>
         </div>
 
-        {/* 3-6. Open or Close form */}
+        {/* c–f. Open or Close form */}
         {actionTab === 'OPEN' ? (
           <OpenForm
             symbol={symbol}
@@ -173,6 +194,7 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({ symbol, presetCloseTarge
           <CloseForm
             symbol={symbol}
             direction={direction}
+            assetCfg={assetCfg}
             closeMode={closeMode}
             onChangeCloseMode={setCloseMode}
             activePosition={activePosition}
@@ -192,20 +214,55 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({ symbol, presetCloseTarge
           />
         )}
 
-        {/* Validation notice & Single Primary CTA */}
-        <div className="mt-auto space-y-2.5 pt-2">
-          {validationError && (
-            <p className="text-[12px] text-[var(--warning)]">{validationError}</p>
-          )}
-
+        {/* g. Pinned CTA + Disabled Reason */}
+        <div className="mt-auto space-y-1.5 pt-2">
           <button
             type="button"
-            disabled={Boolean(validationError)}
+            disabled={Boolean(validationError) || submitting}
             onClick={() => setConfirmOpen(true)}
-            className="btn-tactile-primary h-11 w-full rounded-[10px] bg-[var(--accent)] text-[14px] font-semibold text-[var(--text-inverse)] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+            className={cn(
+              'btn-tactile-primary h-10 w-full rounded-[10px] text-[13px] font-semibold text-[var(--text-inverse)] disabled:cursor-not-allowed disabled:opacity-40',
+              direction === 'LONG'
+                ? 'bg-[var(--positive)] hover:brightness-105'
+                : 'bg-[var(--negative)] hover:brightness-105',
+            )}
           >
             {ctaLabel}
           </button>
+
+          {validationError && (
+            <p className="min-h-[16px] text-center text-[11px] text-[var(--warning)]">
+              {validationError}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* h. Account Block at the very bottom (3 compact rows, 12px) */}
+      <div className="shrink-0 space-y-1 border-t border-[var(--separator)] px-3 py-2 text-[12px]">
+        <div className="flex items-center justify-between">
+          <span className="text-[var(--text-tertiary)]">{t('trade.accountBalance')}</span>
+          <span className="tabular-nums font-medium text-[var(--text-primary)]">
+            {formatUsd(accountSummary.balance)}
+          </span>
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-[var(--text-tertiary)]">{t('trade.marginUsed')}</span>
+          <span className="tabular-nums text-[var(--text-secondary)]">
+            {formatUsd(accountSummary.marginUsed)}
+          </span>
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-[var(--text-tertiary)]">{t('trade.unrealizedPnlShort')}</span>
+          <span
+            className={cn(
+              'tabular-nums font-medium',
+              accountSummary.unrealizedPnl >= 0 ? 'text-[var(--positive)]' : 'text-[var(--negative)]',
+            )}
+          >
+            {accountSummary.unrealizedPnl >= 0 ? '+' : ''}
+            {formatUsd(accountSummary.unrealizedPnl)}
+          </span>
         </div>
       </div>
 
@@ -222,6 +279,8 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({ symbol, presetCloseTarge
         usePendingClose={usePendingClose}
         leverageX={leverageX}
         openPreview={openPreview}
+        liquidationDistancePct={liquidationDistancePct}
+        borrowAprPct={borrowAprPct}
         closeSharesNum={closeSharesNum}
         closePreview={closePreview}
       />

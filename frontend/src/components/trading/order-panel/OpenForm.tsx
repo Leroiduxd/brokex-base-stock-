@@ -59,15 +59,15 @@ export const OpenForm: React.FC<OpenFormProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       {/* Inline Market · Limit quiet text toggles + Slippage gear */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-[13px]">
+        <div className="flex items-center gap-2 text-[12px]">
           <button
             type="button"
             onClick={() => onChangeOpenMode('MARKET')}
             className={cn(
-              'transition-colors duration-200',
+              'transition-colors',
               openMode === 'MARKET'
                 ? 'font-semibold text-[var(--text-primary)]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
@@ -80,7 +80,7 @@ export const OpenForm: React.FC<OpenFormProps> = ({
             type="button"
             onClick={() => onChangeOpenMode('LIMIT')}
             className={cn(
-              'transition-colors duration-200',
+              'transition-colors',
               openMode === 'LIMIT'
                 ? 'font-semibold text-[var(--text-primary)]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
@@ -93,7 +93,7 @@ export const OpenForm: React.FC<OpenFormProps> = ({
         <SlippagePopover slippageBps={slippageBps} onChange={onChangeSlippageBps} />
       </div>
 
-      {/* Hero Pay Field */}
+      {/* Collateral */}
       <AmountField
         value={collateralInput}
         onChange={onChangeCollateral}
@@ -102,9 +102,9 @@ export const OpenForm: React.FC<OpenFormProps> = ({
 
       {/* Trigger / Limit Price when Limit selected */}
       {openMode === 'LIMIT' && (
-        <div className="space-y-2 border-t border-[var(--separator)] pt-3.5">
-          <div className="flex items-center justify-between text-[12px]">
-            <label htmlFor="limit-price-input" className="text-[var(--text-secondary)]">
+        <div className="space-y-1.5 border-t border-[var(--separator)] pt-2.5">
+          <div className="flex items-center justify-between text-[11px]">
+            <label htmlFor="limit-price-input" className="text-[var(--text-tertiary)]">
               {t('trade.limitPrice')}
             </label>
             <button
@@ -115,7 +115,7 @@ export const OpenForm: React.FC<OpenFormProps> = ({
               Mark {formatUsd(markPrice)}
             </button>
           </div>
-          <div className="flex items-center justify-between gap-2 rounded-[10px] bg-[var(--surface-2)] px-3 py-2">
+          <div className="flex h-9 items-center justify-between gap-2 rounded-[8px] bg-[var(--surface-2)] px-2.5">
             <input
               id="limit-price-input"
               type="number"
@@ -123,17 +123,17 @@ export const OpenForm: React.FC<OpenFormProps> = ({
               step="0.05"
               value={limitPriceInput}
               onChange={(e) => onChangeLimitPrice(e.target.value)}
-              className="w-full bg-transparent tabular-nums text-[15px] font-medium text-[var(--text-primary)] focus:outline-none"
+              className="w-full bg-transparent tabular-nums text-[13px] font-medium text-[var(--text-primary)] focus:outline-none"
             />
-            <span className="text-[12px] text-[var(--text-tertiary)]">USD</span>
+            <span className="text-[11px] text-[var(--text-tertiary)]">USD</span>
           </div>
 
-          <div className="flex items-center justify-between pt-1 text-[12px]">
+          <div className="flex items-center justify-between text-[11px]">
             <span className="text-[var(--text-tertiary)]">{t('trade.expiry')}</span>
             <select
               value={expiryHours}
               onChange={(e) => onChangeExpiryHours(Number(e.target.value))}
-              className="rounded-[6px] bg-[var(--surface-2)] px-2 py-1 text-[12px] text-[var(--text-primary)] focus:outline-none"
+              className="rounded-[6px] bg-[var(--surface-2)] px-2 py-1 text-[11px] text-[var(--text-primary)] focus:outline-none"
             >
               <option value={24}>24 Hours</option>
               <option value={168}>7 Days</option>
@@ -152,13 +152,14 @@ export const OpenForm: React.FC<OpenFormProps> = ({
         onChange={onChangeLeverage}
       />
 
-      {/* Key Outputs & Liquidation Distance */}
+      {/* Summary (always visible, 22px rows) */}
       <OrderSummary
         symbol={symbol}
         direction={direction}
         preview={openPreview}
         liquidationDistancePct={liquidationDistancePct}
         borrowAprPct={borrowAprPct}
+        slippageBps={slippageBps}
       />
     </div>
   );

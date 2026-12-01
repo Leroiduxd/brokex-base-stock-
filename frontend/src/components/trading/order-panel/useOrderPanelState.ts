@@ -25,6 +25,7 @@ export function useOrderPanelState(
   const { t } = useTranslation();
   const {
     state,
+    wrongNetworkSim,
     openPosition,
     closePosition,
     requestPendingLongClose,
@@ -54,19 +55,16 @@ export function useOrderPanelState(
   const maxLevX = (direction === 'LONG' ? assetCfg.maxLongLeverageBps : assetCfg.maxShortLeverageBps) / 10_000;
   const minLevX = assetCfg.minLeverageBps / 10_000;
 
-  // Keep leverage clamped when switching market/direction
   useEffect(() => {
     if (leverageX > maxLevX) setLeverageX(maxLevX);
     if (leverageX < minLevX) setLeverageX(minLevX);
   }, [maxLevX, minLevX, leverageX]);
 
-  // Update default limit price when market changes
   useEffect(() => {
     const offset = direction === 'LONG' ? 0.985 : 1.015;
     setLimitPriceInput((snap.price * offset).toFixed(2));
   }, [symbol, direction, snap.price]);
 
-  // Apply preset close trigger from Positions table
   useEffect(() => {
     if (presetCloseTarget && presetCloseTarget.symbol === symbol) {
       setActionTab('CLOSE');
@@ -144,14 +142,37 @@ export function useOrderPanelState(
     return { estValue, estFee, estPnl };
   }, [activePosition, closeSharesNum, closeMode, snap.price, limitPriceNum, direction, state.admin.feeConfig, assetCfg]);
 
+  const accountSummary = useMemo(() => {
+    let marginUsed = 0;
+    let unrealizedPnl = 0;
+    for (const p of state.positions) {
+      const col =
+        p.direction === 'LONG'
+          ? p.collateralUsdc
+          : Math.max(0, p.collateralUsdc - p.notionalEntryUsdc);
+      marginUsed += col;
+      const m = calculatePositionMetrics(p, state.snapshots[p.symbol].price, state.assets[p.symbol]);
+      unrealizedPnl += m.unrealizedPnlUsdc;
+    }
+    return {
+      balance: state.walletUsdcBalance,
+      marginUsed,
+      unrealizedPnl,
+    };
+  }, [state.positions, state.snapshots, state.assets, state.walletUsdcBalance]);
+
   const validationError = useMemo(() => {
+    if (wrongNetworkSim) return t('trade.wrongNetworkError');
     if (!state.walletConnected) return t('trade.connectWalletError');
+    if (!assetCfg.chainlinkEnabled && !assetCfg.twapEnabled) return t('trade.oracleStaleError');
     if (actionTab === 'OPEN') {
       if (state.admin.opensPaused) return t('trade.opensPausedError');
       if (!assetCfg.active) return t('trade.marketInactiveError');
       if (direction === 'SHORT' && !assetCfg.shortEnabled) return t('trade.shortDisabledError');
       if (collateralNum <= 0) return t('trade.enterCollateralError');
       if (collateralNum > state.walletUsdcBalance) return t('trade.exceedsBalanceError');
+      if (leverageX > maxLevX + 1e-6) return t('trade.leverageAboveMaxError', { max: maxLevX.toFixed(2) });
+      if (leverageX < minLevX - 1e-6) return t('trade.leverageBelowMinError', { min: minLevX.toFixed(2) });
       if (openMode === 'LIMIT' && limitPriceNum <= 0) return t('trade.invalidLimitPriceError');
     } else {
       if (!activePosition) return t('trade.noOpenPositionForSide', { direction, symbol });
@@ -163,14 +184,20 @@ export function useOrderPanelState(
     }
     return null;
   }, [
+    wrongNetworkSim,
     state.walletConnected,
     state.admin.opensPaused,
     state.walletUsdcBalance,
     actionTab,
     assetCfg.active,
     assetCfg.shortEnabled,
+    assetCfg.chainlinkEnabled,
+    assetCfg.twapEnabled,
     direction,
     collateralNum,
+    leverageX,
+    maxLevX,
+    minLevX,
     openMode,
     limitPriceNum,
     activePosition,
@@ -285,6 +312,7 @@ export function useOrderPanelState(
     borrowAprPct,
     liquidationDistancePct,
     closePreview,
+    accountSummary,
     validationError,
     handleConfirmExecute,
   };

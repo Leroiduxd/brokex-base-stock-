@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Info, Loader2, PlusCircle, X } from 'lucide-react';
+import { Info, Loader2, Percent, PlusCircle, X, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useMockProtocol } from '@/services/providers/mock/mockContext';
 import {
@@ -48,10 +48,10 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
   };
 
   return (
-    <div className="terminal-panel overflow-hidden">
-      {/* Tab Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4">
-        <div className="flex items-center gap-1 overflow-x-auto">
+    <div className="flex h-full flex-col overflow-hidden bg-[var(--surface-1)]">
+      {/* Dense Tab Strip + Right-Aligned Total Unrealized PnL */}
+      <div className="flex h-9 shrink-0 items-center justify-between border-b border-[var(--separator)] px-3">
+        <div className="flex items-center gap-4 overflow-x-auto">
           {(
             [
               ['POSITIONS', `${t('trade.tabs.positions')} (${state.positions.length})`],
@@ -65,26 +65,27 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
               type="button"
               onClick={() => setTab(id)}
               className={cn(
-                'whitespace-nowrap border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors duration-150',
+                'relative whitespace-nowrap py-2 text-[12px] font-medium transition-colors duration-200',
                 tab === id
-                  ? 'border-[var(--accent-primary)] text-[var(--accent-primary)]'
-                  : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                  ? 'text-[var(--text-primary)]'
+                  : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]',
               )}
             >
               {label}
+              {tab === id && (
+                <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--accent)]" />
+              )}
             </button>
           ))}
         </div>
 
         {state.positions.length > 0 && (
-          <div className="hidden items-center gap-2 text-xs sm:flex">
-            <span className="text-[11px] text-[var(--text-muted)]">Total Unrealized PnL</span>
+          <div className="hidden items-center gap-1.5 text-[12px] sm:flex">
+            <span className="text-[11px] text-[var(--text-tertiary)]">{t('trade.unrealizedPnlShort')}</span>
             <span
               className={cn(
-                'rounded-md px-2 py-0.5 font-mono-num text-xs font-semibold',
-                totalPnl >= 0
-                  ? 'bg-[var(--positive-bg)] text-[var(--positive)]'
-                  : 'bg-[var(--negative-bg)] text-[var(--negative)]',
+                'tabular-nums font-semibold',
+                totalPnl >= 0 ? 'text-[var(--positive)]' : 'text-[var(--negative)]',
               )}
             >
               {totalPnl >= 0 ? '+' : ''}
@@ -94,28 +95,28 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
         )}
       </div>
 
-      {/* Tab Content */}
-      <div className="overflow-x-auto">
+      {/* Internal Scroll Container */}
+      <div className="min-h-0 flex-1 overflow-auto">
         {tab === 'POSITIONS' && (
-          <table className="w-full min-w-[920px] border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[11px] font-medium text-[var(--text-muted)]">
-                <th className="px-4 py-2.5">{t('trade.table.market')}</th>
-                <th className="px-3 py-2.5">{t('trade.table.direction')}</th>
-                <th className="px-3 py-2.5 text-right">{t('trade.table.collateral')}</th>
-                <th className="px-3 py-2.5 text-right">{t('trade.table.size')}</th>
-                <th className="px-3 py-2.5 text-right">{t('trade.table.leverage')}</th>
-                <th className="px-3 py-2.5 text-right">{t('trade.table.entryPrice')}</th>
-                <th className="px-3 py-2.5 text-right">{t('trade.table.markPrice')}</th>
-                <th className="px-3 py-2.5 text-right">{t('trade.table.liqPrice')}</th>
-                <th className="px-3 py-2.5 text-right">{t('trade.table.unrealizedPnl')}</th>
-                <th className="px-4 py-2.5 text-right">{t('trade.table.actions')}</th>
+          <table className="w-full min-w-[820px] border-collapse text-left text-[12px]">
+            <thead className="sticky top-0 z-10 bg-[var(--surface-1)]">
+              <tr className="h-7 border-b border-[var(--separator)] text-[11px] font-medium text-[var(--text-tertiary)]">
+                <th className="px-3 font-medium">{t('trade.table.market')}</th>
+                <th className="px-2 font-medium">{t('trade.table.direction')}</th>
+                <th className="px-2 text-right font-medium">{t('trade.table.collateral')}</th>
+                <th className="px-2 text-right font-medium">{t('trade.table.size')}</th>
+                <th className="px-2 text-right font-medium">{t('trade.table.leverage')}</th>
+                <th className="px-2 text-right font-medium">{t('trade.table.entryPrice')}</th>
+                <th className="px-2 text-right font-medium">{t('trade.table.markPrice')}</th>
+                <th className="px-2 text-right font-medium">{t('trade.table.liqPrice')}</th>
+                <th className="px-2 text-right font-medium">{t('trade.table.unrealizedPnl')}</th>
+                <th className="px-3 text-right font-medium">{t('trade.table.actions')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)]">
+            <tbody className="divide-y divide-[var(--separator)]">
               {state.positions.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-8 text-center text-xs text-[var(--text-muted)]">
+                  <td colSpan={10} className="px-4 py-6 text-center text-[12px] text-[var(--text-tertiary)]">
                     {t('trade.emptyPositions')}
                   </td>
                 </tr>
@@ -130,51 +131,46 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
                       : Math.max(0, pos.collateralUsdc - pos.notionalEntryUsdc);
 
                   return (
-                    <tr key={pos.id} className="hover:bg-[var(--bg-canvas)] transition-colors">
-                      <td className="px-4 py-2.5">
+                    <tr key={pos.id} className="h-7 transition-colors hover:bg-[var(--surface-2)]/50">
+                      <td className="px-3">
                         <button
                           type="button"
                           onClick={() => onSelectMarket(pos.symbol)}
-                          className="flex items-center gap-2 font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)]"
+                          className="flex items-center gap-1.5 font-medium text-[var(--text-primary)] hover:text-[var(--accent)]"
                         >
-                          <img src={cfg.logoPath} alt={pos.symbol} className="h-5 w-5 rounded" />
+                          <img src={cfg.logoPath} alt={pos.symbol} className="h-4 w-4 rounded-[3px]" />
                           <span>{pos.symbol}</span>
                         </button>
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td className="px-2">
                         <span
                           className={cn(
-                            'inline-flex rounded px-1.5 py-0.5 text-[11px] font-semibold',
-                            pos.direction === 'LONG'
-                              ? 'bg-[var(--positive-bg)] text-[var(--positive)]'
-                              : 'bg-[var(--negative-bg)] text-[var(--negative)]',
+                            'text-[11px] font-semibold',
+                            pos.direction === 'LONG' ? 'text-[var(--positive)]' : 'text-[var(--negative)]',
                           )}
                         >
                           {pos.direction}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 text-right font-mono-num text-[var(--text-primary)]">
+                      <td className="px-2 text-right tabular-nums text-[var(--text-primary)]">
                         {formatUsd(displayCollateral)}
                       </td>
-                      <td className="px-3 py-2.5 text-right font-mono-num">
-                        <div className="font-medium text-[var(--text-primary)]">
-                          {formatUsd(m.positionValueUsdc)}
-                        </div>
-                        <div className="text-[10px] text-[var(--text-muted)]">
-                          {formatNumber(pos.shares, 2)} sh
-                        </div>
+                      <td className="px-2 text-right tabular-nums text-[var(--text-primary)]">
+                        {formatUsd(m.positionValueUsdc)}{' '}
+                        <span className="text-[11px] text-[var(--text-tertiary)]">
+                          ({formatNumber(pos.shares, 2)})
+                        </span>
                       </td>
-                      <td className="px-3 py-2.5 text-right font-mono-num text-[var(--text-secondary)]">
+                      <td className="px-2 text-right tabular-nums text-[var(--text-secondary)]">
                         {m.effectiveLeverage.toFixed(2)}x
                       </td>
-                      <td className="px-3 py-2.5 text-right font-mono-num text-[var(--text-secondary)]">
+                      <td className="px-2 text-right tabular-nums text-[var(--text-secondary)]">
                         {formatUsd(pos.entryPrice)}
                       </td>
-                      <td className="px-3 py-2.5 text-right font-mono-num text-[var(--text-primary)]">
+                      <td className="px-2 text-right tabular-nums text-[var(--text-primary)]">
                         <span
                           key={`pos-px-${pos.id}-${tickSeq}`}
                           className={cn(
-                            'rounded px-1 py-0.5',
                             lastTickDir[pos.symbol] === 'up' && 'animate-flash-up',
                             lastTickDir[pos.symbol] === 'down' && 'animate-flash-down',
                           )}
@@ -182,34 +178,29 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
                           {formatUsd(snap.price)}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 text-right font-mono-num">
-                        <div className="text-[var(--negative)]">
-                          {m.liquidationPrice > 0 ? formatUsd(m.liquidationPrice) : '—'}
-                        </div>
-                        <div className="text-[10px] text-[var(--text-muted)]">
-                          HF {m.healthFactor > 50 ? '∞' : m.healthFactor.toFixed(2)}
-                        </div>
+                      <td className="px-2 text-right tabular-nums text-[var(--negative)]">
+                        {m.liquidationPrice > 0 ? formatUsd(m.liquidationPrice) : '—'}
                       </td>
-                      <td className="px-3 py-2.5 text-right font-mono-num">
-                        <div
+                      <td className="px-2 text-right tabular-nums">
+                        <span
                           className={cn(
-                            'font-semibold',
+                            'font-medium',
                             m.unrealizedPnlUsdc >= 0 ? 'text-[var(--positive)]' : 'text-[var(--negative)]',
                           )}
                         >
                           {m.unrealizedPnlUsdc >= 0 ? '+' : ''}
                           {formatUsd(m.unrealizedPnlUsdc)}
-                        </div>
-                        <div
+                        </span>{' '}
+                        <span
                           className={cn(
-                            'text-[10px]',
+                            'text-[11px]',
                             m.unrealizedPnlPct >= 0 ? 'text-[var(--positive)]' : 'text-[var(--negative)]',
                           )}
                         >
-                          {formatPct(m.unrealizedPnlPct, true)}
-                        </div>
+                          ({formatPct(m.unrealizedPnlPct, true)})
+                        </span>
                       </td>
-                      <td className="px-4 py-2.5 text-right">
+                      <td className="px-3 text-right">
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
@@ -217,9 +208,11 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
                               onSelectMarket(pos.symbol);
                               onTriggerClose(pos.symbol, pos.direction, 100);
                             }}
-                            className="rounded border border-[var(--border-subtle)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                            title={t('trade.actions.close')}
+                            aria-label={t('trade.actions.close')}
+                            className="flex h-6 w-6 items-center justify-center rounded-[4px] text-[var(--text-secondary)] hover:bg-[var(--surface-3)] hover:text-[var(--negative)]"
                           >
-                            {t('trade.actions.close')}
+                            <XCircle className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
@@ -227,9 +220,11 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
                               onSelectMarket(pos.symbol);
                               onTriggerClose(pos.symbol, pos.direction, 50);
                             }}
-                            className="rounded border border-[var(--border-subtle)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                            title={`${t('trade.actions.partialClose')} 50%`}
+                            aria-label={`${t('trade.actions.partialClose')} 50%`}
+                            className="flex h-6 w-6 items-center justify-center rounded-[4px] text-[var(--text-secondary)] hover:bg-[var(--surface-3)] hover:text-[var(--text-primary)]"
                           >
-                            50%
+                            <Percent className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
@@ -237,16 +232,18 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
                               setMarginModalPos(pos);
                               setMarginAmount('1000');
                             }}
-                            className="rounded border border-[var(--border-subtle)] px-2 py-1 text-[11px] font-medium text-[var(--accent-primary)] hover:bg-[var(--accent-subtle)]"
                             title={t('trade.actions.addMargin')}
+                            aria-label={t('trade.actions.addMargin')}
+                            className="flex h-6 w-6 items-center justify-center rounded-[4px] text-[var(--text-secondary)] hover:bg-[var(--surface-3)] hover:text-[var(--accent)]"
                           >
                             <PlusCircle className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => setDetailPos(pos)}
-                            className="rounded border border-[var(--border-subtle)] px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                             title={t('trade.actions.details')}
+                            aria-label={t('trade.actions.details')}
+                            className="flex h-6 w-6 items-center justify-center rounded-[4px] text-[var(--text-secondary)] hover:bg-[var(--surface-3)] hover:text-[var(--text-primary)]"
                           >
                             <Info className="h-3.5 w-3.5" />
                           </button>
@@ -261,64 +258,58 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
         )}
 
         {tab === 'ORDERS' && (
-          <table className="w-full min-w-[820px] border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[11px] font-medium text-[var(--text-muted)]">
-                <th className="px-4 py-2.5">{t('trade.table.orderId')}</th>
-                <th className="px-3 py-2.5">{t('trade.table.market')}</th>
-                <th className="px-3 py-2.5">{t('trade.table.orderType')}</th>
-                <th className="px-3 py-2.5">{t('trade.table.direction')}</th>
-                <th className="px-3 py-2.5 text-right">{t('trade.table.triggerPrice')}</th>
-                <th className="px-3 py-2.5 text-right">{t('trade.table.amount')}</th>
-                <th className="px-3 py-2.5 text-right">{t('trade.table.expiry')}</th>
-                <th className="px-3 py-2.5">{t('trade.table.status')}</th>
-                <th className="px-4 py-2.5 text-right">{t('trade.table.actions')}</th>
+          <table className="w-full min-w-[780px] border-collapse text-left text-[12px]">
+            <thead className="sticky top-0 z-10 bg-[var(--surface-1)]">
+              <tr className="h-7 border-b border-[var(--separator)] text-[11px] font-medium text-[var(--text-tertiary)]">
+                <th className="px-3 font-medium">{t('trade.table.orderId')}</th>
+                <th className="px-2 font-medium">{t('trade.table.market')}</th>
+                <th className="px-2 font-medium">{t('trade.table.orderType')}</th>
+                <th className="px-2 font-medium">{t('trade.table.direction')}</th>
+                <th className="px-2 text-right font-medium">{t('trade.table.triggerPrice')}</th>
+                <th className="px-2 text-right font-medium">{t('trade.table.amount')}</th>
+                <th className="px-2 text-right font-medium">{t('trade.table.expiry')}</th>
+                <th className="px-2 font-medium">{t('trade.table.status')}</th>
+                <th className="px-3 text-right font-medium">{t('trade.table.actions')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)]">
+            <tbody className="divide-y divide-[var(--separator)]">
               {state.orders.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-8 text-center text-xs text-[var(--text-muted)]">
+                  <td colSpan={9} className="px-4 py-6 text-center text-[12px] text-[var(--text-tertiary)]">
                     {t('trade.emptyOrders')}
                   </td>
                 </tr>
               ) : (
                 state.orders.map((ord) => (
-                  <tr key={ord.orderId} className="hover:bg-[var(--bg-canvas)]">
-                    <td className="px-4 py-2.5 font-mono-num text-[var(--text-muted)]">#{ord.orderId}</td>
-                    <td className="px-3 py-2.5 font-semibold text-[var(--text-primary)]">{ord.symbol}</td>
-                    <td className="px-3 py-2.5 font-mono-num text-[11px] text-[var(--text-secondary)]">
+                  <tr key={ord.orderId} className="h-7 hover:bg-[var(--surface-2)]/50">
+                    <td className="px-3 tabular-nums text-[var(--text-tertiary)]">#{ord.orderId}</td>
+                    <td className="px-2 font-medium text-[var(--text-primary)]">{ord.symbol}</td>
+                    <td className="px-2 text-[11px] text-[var(--text-secondary)]">
                       {ord.orderType.replaceAll('_', ' ')}
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td className="px-2">
                       <span
                         className={cn(
-                          'rounded px-1.5 py-0.5 text-[11px] font-semibold',
-                          ord.direction === 'LONG'
-                            ? 'bg-[var(--positive-bg)] text-[var(--positive)]'
-                            : 'bg-[var(--negative-bg)] text-[var(--negative)]',
+                          'text-[11px] font-semibold',
+                          ord.direction === 'LONG' ? 'text-[var(--positive)]' : 'text-[var(--negative)]',
                         )}
                       >
                         {ord.direction}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono-num font-medium">
+                    <td className="px-2 text-right tabular-nums font-medium">
                       {formatUsd(ord.triggerPrice)}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono-num">
+                    <td className="px-2 text-right tabular-nums">
                       {ord.amountUnit === 'USDC'
                         ? formatUsd(ord.amount)
                         : `${formatNumber(ord.amount, 2)} sh`}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono-num text-[var(--text-muted)]">
+                    <td className="px-2 text-right tabular-nums text-[var(--text-tertiary)]">
                       {ord.expiry ? new Date(ord.expiry).toLocaleDateString('en-US') : 'GTC'}
                     </td>
-                    <td className="px-3 py-2.5">
-                      <span className="rounded bg-[var(--accent-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--accent-primary)]">
-                        {ord.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
+                    <td className="px-2 text-[11px] text-[var(--accent)]">{ord.status}</td>
+                    <td className="px-3 text-right">
                       <button
                         type="button"
                         disabled={busyId === `ord-${ord.orderId}`}
@@ -330,9 +321,11 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
                             setBusyId(null);
                           }
                         }}
-                        className="rounded border border-[var(--negative-border)] px-2.5 py-1 text-[11px] font-medium text-[var(--negative)] hover:bg-[var(--negative-bg)]"
+                        title={t('trade.actions.cancelOrder')}
+                        aria-label={t('trade.actions.cancelOrder')}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-[4px] text-[var(--negative)] hover:bg-[var(--negative-bg)]"
                       >
-                        {t('trade.actions.cancelOrder')}
+                        <X className="h-3.5 w-3.5" />
                       </button>
                     </td>
                   </tr>
@@ -344,40 +337,40 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
 
         {tab === 'PENDING' && (
           <div>
-            <div className="border-b border-[var(--border-subtle)] bg-[var(--warning-bg)] px-4 py-2 text-[11px] text-[var(--warning)]">
+            <div className="border-b border-[var(--separator)] bg-[var(--warning-bg)] px-3 py-1.5 text-[11px] text-[var(--warning)]">
               {t('trade.pendingCloseNotice')}
             </div>
-            <table className="w-full min-w-[780px] border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[11px] font-medium text-[var(--text-muted)]">
-                  <th className="px-4 py-2.5">{t('trade.table.market')}</th>
-                  <th className="px-3 py-2.5 text-right">{t('trade.table.requestedShares')}</th>
-                  <th className="px-3 py-2.5 text-right">{t('trade.table.remainingShares')}</th>
-                  <th className="px-3 py-2.5 text-right">{t('trade.table.minUsdcOut')}</th>
-                  <th className="px-3 py-2.5 text-right">{t('trade.table.deadline')}</th>
-                  <th className="px-3 py-2.5">{t('trade.table.status')}</th>
-                  <th className="px-4 py-2.5 text-right">{t('trade.table.actions')}</th>
+            <table className="w-full min-w-[740px] border-collapse text-left text-[12px]">
+              <thead className="sticky top-0 z-10 bg-[var(--surface-1)]">
+                <tr className="h-7 border-b border-[var(--separator)] text-[11px] font-medium text-[var(--text-tertiary)]">
+                  <th className="px-3 font-medium">{t('trade.table.market')}</th>
+                  <th className="px-2 text-right font-medium">{t('trade.table.requestedShares')}</th>
+                  <th className="px-2 text-right font-medium">{t('trade.table.remainingShares')}</th>
+                  <th className="px-2 text-right font-medium">{t('trade.table.minUsdcOut')}</th>
+                  <th className="px-2 text-right font-medium">{t('trade.table.deadline')}</th>
+                  <th className="px-2 font-medium">{t('trade.table.status')}</th>
+                  <th className="px-3 text-right font-medium">{t('trade.table.actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border-subtle)]">
+              <tbody className="divide-y divide-[var(--separator)]">
                 {state.pendingCloses.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-xs text-[var(--text-muted)]">
+                    <td colSpan={7} className="px-4 py-6 text-center text-[12px] text-[var(--text-tertiary)]">
                       {t('trade.emptyPendingCloses')}
                     </td>
                   </tr>
                 ) : (
                   state.pendingCloses.map((item) => (
-                    <tr key={item.id} className="hover:bg-[var(--bg-canvas)]">
-                      <td className="px-4 py-2.5 font-semibold text-[var(--text-primary)]">{item.symbol}</td>
-                      <td className="px-3 py-2.5 text-right font-mono-num">
+                    <tr key={item.id} className="h-7 hover:bg-[var(--surface-2)]/50">
+                      <td className="px-3 font-medium text-[var(--text-primary)]">{item.symbol}</td>
+                      <td className="px-2 text-right tabular-nums">
                         {formatNumber(item.requestedShares, 2)} sh
                       </td>
-                      <td className="px-3 py-2.5 text-right font-mono-num">
+                      <td className="px-2 text-right tabular-nums">
                         {formatNumber(item.remainingShares, 2)} sh
                       </td>
-                      <td className="px-3 py-2.5 text-right font-mono-num">{formatUsd(item.minUsdcOut)}</td>
-                      <td className="px-3 py-2.5 text-right font-mono-num text-[var(--text-muted)]">
+                      <td className="px-2 text-right tabular-nums">{formatUsd(item.minUsdcOut)}</td>
+                      <td className="px-2 text-right tabular-nums text-[var(--text-tertiary)]">
                         {new Date(item.deadline).toLocaleString('en-US', {
                           month: 'short',
                           day: 'numeric',
@@ -385,13 +378,10 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
                           minute: '2-digit',
                         })}
                       </td>
-                      <td className="px-3 py-2.5">
-                        <span className="rounded bg-[var(--warning-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--warning)]">
-                          {item.status.replaceAll('_', ' ')}
-                        </span>
+                      <td className="px-2 text-[11px] text-[var(--warning)]">
+                        {item.status.replaceAll('_', ' ')}
                       </td>
-                      <td className="px-4 py-2.5 text-right">
-                        {/* Strictly NO Cancel button: PendingLongClose is irrevocable on-chain */}
+                      <td className="px-3 text-right">
                         <button
                           type="button"
                           disabled={busyId === item.id}
@@ -403,7 +393,7 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
                               setBusyId(null);
                             }
                           }}
-                          className="rounded border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent-primary)] hover:bg-blue-100/70"
+                          className="rounded-[4px] px-2 py-0.5 text-[11px] font-medium text-[var(--accent)] hover:bg-[var(--accent-subtle)]"
                         >
                           {t('trade.actions.executePending')}
                         </button>
@@ -417,31 +407,31 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
         )}
 
         {tab === 'HISTORY' && (
-          <table className="w-full min-w-[860px] border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[11px] font-medium text-[var(--text-muted)]">
-                <th className="px-4 py-2.5">{t('trade.table.date')}</th>
-                <th className="px-3 py-2.5">{t('trade.table.market')}</th>
-                <th className="px-3 py-2.5">{t('trade.table.direction')}</th>
-                <th className="px-3 py-2.5">{t('trade.table.action')}</th>
-                <th className="px-3 py-2.5 text-right">{t('trade.table.entry')}</th>
-                <th className="px-3 py-2.5 text-right">{t('trade.table.exit')}</th>
-                <th className="px-3 py-2.5 text-right">{t('trade.table.realizedPnl')}</th>
-                <th className="px-3 py-2.5 text-right">{t('trade.table.fees')}</th>
-                <th className="px-4 py-2.5 text-right">{t('trade.table.txRef')}</th>
+          <table className="w-full min-w-[820px] border-collapse text-left text-[12px]">
+            <thead className="sticky top-0 z-10 bg-[var(--surface-1)]">
+              <tr className="h-7 border-b border-[var(--separator)] text-[11px] font-medium text-[var(--text-tertiary)]">
+                <th className="px-3 font-medium">{t('trade.table.date')}</th>
+                <th className="px-2 font-medium">{t('trade.table.market')}</th>
+                <th className="px-2 font-medium">{t('trade.table.direction')}</th>
+                <th className="px-2 font-medium">{t('trade.table.action')}</th>
+                <th className="px-2 text-right font-medium">{t('trade.table.entry')}</th>
+                <th className="px-2 text-right font-medium">{t('trade.table.exit')}</th>
+                <th className="px-2 text-right font-medium">{t('trade.table.realizedPnl')}</th>
+                <th className="px-2 text-right font-medium">{t('trade.table.fees')}</th>
+                <th className="px-3 text-right font-medium">{t('trade.table.txRef')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)]">
+            <tbody className="divide-y divide-[var(--separator)]">
               {state.tradeHistory.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-8 text-center text-xs text-[var(--text-muted)]">
+                  <td colSpan={9} className="px-4 py-6 text-center text-[12px] text-[var(--text-tertiary)]">
                     {t('trade.emptyHistory')}
                   </td>
                 </tr>
               ) : (
                 state.tradeHistory.map((h) => (
-                  <tr key={h.id} className="hover:bg-[var(--bg-canvas)]">
-                    <td className="px-4 py-2.5 font-mono-num text-[var(--text-muted)]">
+                  <tr key={h.id} className="h-7 hover:bg-[var(--surface-2)]/50">
+                    <td className="px-3 tabular-nums text-[var(--text-tertiary)]">
                       {new Date(h.timestamp).toLocaleString('en-US', {
                         month: 'short',
                         day: 'numeric',
@@ -449,29 +439,27 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
                         minute: '2-digit',
                       })}
                     </td>
-                    <td className="px-3 py-2.5 font-semibold text-[var(--text-primary)]">{h.symbol}</td>
-                    <td className="px-3 py-2.5">
+                    <td className="px-2 font-medium text-[var(--text-primary)]">{h.symbol}</td>
+                    <td className="px-2">
                       <span
                         className={cn(
-                          'rounded px-1.5 py-0.5 text-[11px] font-semibold',
-                          h.direction === 'LONG'
-                            ? 'bg-[var(--positive-bg)] text-[var(--positive)]'
-                            : 'bg-[var(--negative-bg)] text-[var(--negative)]',
+                          'text-[11px] font-semibold',
+                          h.direction === 'LONG' ? 'text-[var(--positive)]' : 'text-[var(--negative)]',
                         )}
                       >
                         {h.direction}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 font-mono-num text-[11px] text-[var(--text-secondary)]">
+                    <td className="px-2 text-[11px] text-[var(--text-secondary)]">
                       {h.action.replaceAll('_', ' ')}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono-num">{formatUsd(h.entryPrice)}</td>
-                    <td className="px-3 py-2.5 text-right font-mono-num">
+                    <td className="px-2 text-right tabular-nums">{formatUsd(h.entryPrice)}</td>
+                    <td className="px-2 text-right tabular-nums">
                       {h.exitPrice !== null ? formatUsd(h.exitPrice) : '—'}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono-num font-medium">
+                    <td className="px-2 text-right tabular-nums font-medium">
                       {h.realizedPnlUsdc === null ? (
-                        <span className="text-[var(--text-muted)]">—</span>
+                        <span className="text-[var(--text-tertiary)]">—</span>
                       ) : (
                         <span
                           className={
@@ -483,10 +471,10 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono-num text-[var(--text-muted)]">
+                    <td className="px-2 text-right tabular-nums text-[var(--text-tertiary)]">
                       {formatUsd(h.feesUsdc)}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono-num text-[11px] text-[var(--text-muted)]">
+                    <td className="px-3 text-right font-mono-addr text-[11px] text-[var(--text-tertiary)]">
                       {h.txRef}
                     </td>
                   </tr>
@@ -501,52 +489,52 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
       <Dialog.Root open={Boolean(marginModalPos)} onOpenChange={(o) => !o && setMarginModalPos(null)}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[8px]" />
-          <Dialog.Content className="animate-modal-rise fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-[12px] border border-[var(--separator)] bg-[var(--surface-2)] p-5">
+          <Dialog.Content className="animate-modal-rise fixed left-1/2 top-1/2 z-50 w-[calc(100%-24px)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-[12px] border border-[var(--separator)] bg-[var(--surface-2)] p-4">
             <div className="flex items-center justify-between">
-              <Dialog.Title className="text-sm font-semibold text-[var(--text-primary)]">
+              <Dialog.Title className="text-[15px] font-semibold text-[var(--text-primary)]">
                 Add Margin · {marginModalPos?.symbol} {marginModalPos?.direction}
               </Dialog.Title>
               <Dialog.Close asChild>
-                <button type="button" className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]">
+                <button type="button" className="rounded p-1 text-[var(--text-tertiary)] hover:bg-[var(--surface-3)]">
                   <X className="h-4 w-4" />
                 </button>
               </Dialog.Close>
             </div>
-            <Dialog.Description className="mt-1 text-xs text-[var(--text-muted)]">
+            <Dialog.Description className="mt-1 text-[12px] text-[var(--text-secondary)]">
               {marginModalPos?.direction === 'LONG'
                 ? 'Repays LongManager debt directly to BrokexVault, reducing LTV and liquidation price.'
                 : 'Adds isolated USDC collateral to ShortManager, increasing your short margin ratio.'}
             </Dialog.Description>
-            <div className="mt-4">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">Amount (USDC)</label>
+            <div className="mt-3">
+              <label className="text-[11px] font-medium text-[var(--text-secondary)]">Amount (USDC)</label>
               <input
                 type="number"
                 min={0}
                 value={marginAmount}
                 onChange={(e) => setMarginAmount(e.target.value)}
-                className="mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 font-mono-num text-sm focus:border-[var(--border-focus)] focus:outline-none"
+                className="mt-1 h-9 w-full rounded-[8px] border border-[var(--separator)] bg-[var(--surface-1)] px-3 tabular-nums text-[13px] focus:border-[var(--accent)] focus:outline-none"
               />
-              <div className="mt-1 text-[11px] text-[var(--text-muted)]">
+              <div className="mt-1 text-[11px] text-[var(--text-tertiary)]">
                 Wallet available: {formatUsd(state.walletUsdcBalance)}
               </div>
             </div>
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-4 flex justify-end gap-2">
               <Dialog.Close asChild>
                 <button
                   type="button"
-                  className="rounded-md border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)]"
+                  className="h-8 rounded-[8px] border border-[var(--separator)] px-3 text-[12px] font-medium text-[var(--text-secondary)]"
                 >
-                  Cancel
+                  {t('trade.cancel')}
                 </button>
               </Dialog.Close>
               <button
                 type="button"
                 disabled={Boolean(busyId)}
                 onClick={handleAddMarginSubmit}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-[var(--accent)] px-3.5 text-[12px] font-semibold text-white hover:bg-[var(--accent-hover)]"
               >
                 {busyId && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                Confirm Add Margin
+                Confirm
               </button>
             </div>
           </Dialog.Content>
@@ -557,7 +545,7 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
       <Dialog.Root open={Boolean(detailPos)} onOpenChange={(o) => !o && setDetailPos(null)}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[8px]" />
-          <Dialog.Content className="animate-modal-rise fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[12px] border border-[var(--separator)] bg-[var(--surface-2)] p-5">
+          <Dialog.Content className="animate-modal-rise fixed left-1/2 top-1/2 z-50 w-[calc(100%-24px)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[12px] border border-[var(--separator)] bg-[var(--surface-2)] p-4">
             {detailPos && (() => {
               const snap = state.snapshots[detailPos.symbol];
               const cfg = state.assets[detailPos.symbol];
@@ -565,51 +553,51 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
               return (
                 <>
                   <div className="flex items-center justify-between">
-                    <Dialog.Title className="text-sm font-semibold text-[var(--text-primary)]">
+                    <Dialog.Title className="text-[15px] font-semibold text-[var(--text-primary)]">
                       Position Details · {detailPos.symbol} {detailPos.direction}
                     </Dialog.Title>
                     <Dialog.Close asChild>
-                      <button type="button" className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]">
+                      <button type="button" className="rounded p-1 text-[var(--text-tertiary)] hover:bg-[var(--surface-3)]">
                         <X className="h-4 w-4" />
                       </button>
                     </Dialog.Close>
                   </div>
-                  <div className="mt-4 space-y-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 text-xs">
+                  <div className="mt-3 space-y-2 border-t border-[var(--separator)] pt-3 text-[12px]">
                     <div className="flex justify-between">
-                      <span className="text-[var(--text-muted)]">Contract Manager</span>
-                      <span className="font-mono-num">
+                      <span className="text-[var(--text-tertiary)]">Contract Manager</span>
+                      <span className="tabular-nums">
                         {detailPos.direction === 'LONG' ? 'LongManager' : 'ShortManager'}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[var(--text-muted)]">Position Epoch</span>
-                      <span className="font-mono-num">#{detailPos.positionEpoch}</span>
+                      <span className="text-[var(--text-tertiary)]">Position Epoch</span>
+                      <span className="tabular-nums">#{detailPos.positionEpoch}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[var(--text-muted)]">Total Shares / Reserved</span>
-                      <span className="font-mono-num">
+                      <span className="text-[var(--text-tertiary)]">Total Shares / Reserved</span>
+                      <span className="tabular-nums">
                         {formatNumber(detailPos.shares, 4)} / {formatNumber(detailPos.reservedCloseShares, 4)}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[var(--text-muted)]">Health Factor</span>
-                      <span className="font-mono-num font-semibold text-[var(--positive)]">
+                      <span className="text-[var(--text-tertiary)]">Health Factor</span>
+                      <span className="tabular-nums font-semibold text-[var(--positive)]">
                         {m.healthFactor > 50 ? '∞' : m.healthFactor.toFixed(2)}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[var(--text-muted)]">
+                      <span className="text-[var(--text-tertiary)]">
                         {detailPos.direction === 'LONG' ? 'Current LTV' : 'Short Margin Ratio'}
                       </span>
-                      <span className="font-mono-num">{formatPct(m.ltvOrMarginPct)}</span>
+                      <span className="tabular-nums">{formatPct(m.ltvOrMarginPct)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[var(--text-muted)]">Borrow Rate (APR)</span>
-                      <span className="font-mono-num">{(detailPos.aprBps / 100).toFixed(2)}%</span>
+                      <span className="text-[var(--text-tertiary)]">Borrow Rate (APR)</span>
+                      <span className="tabular-nums">{(detailPos.aprBps / 100).toFixed(2)}%</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[var(--text-muted)]">Accrued Interest</span>
-                      <span className="font-mono-num">{formatUsd(detailPos.accruedInterestUsdc)}</span>
+                      <span className="text-[var(--text-tertiary)]">Accrued Interest</span>
+                      <span className="tabular-nums">{formatUsd(detailPos.accruedInterestUsdc)}</span>
                     </div>
                   </div>
                 </>

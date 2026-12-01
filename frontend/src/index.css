@@ -54,14 +54,25 @@
   --radius-control: 10px;
   --radius-chip: 6px;
 
-  /* Typography */
+  /* Typography & Dense Terminal Scale */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
+  --text-caption: 11px;
+  --text-table: 12px;
+  --text-body: 13px;
+  --text-key: 15px;
+  --text-headline: 18px;
+
+  --control-height: 32px;
+  --input-height: 36px;
+  --row-height: 28px;
+  --panel-padding: 12px;
+
   /* Motion */
   --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
-  --duration-fast: 200ms;
-  --duration-normal: 250ms;
+  --duration-fast: 180ms;
+  --duration-normal: 240ms;
   --duration-slow: 300ms;
 
   /* --------------------------------------------------------------------------
@@ -173,7 +184,7 @@
 }
 
 .btn-tactile-primary:active:not(:disabled) {
-  transform: scale(0.99);
+  transform: scale(0.985);
 }
 
 /* Subtle Number Tick Transition on Price / PnL */
@@ -233,7 +244,7 @@
   animation: modalRise var(--duration-normal) var(--ease-apple);
 }
 
-/* Range Slider (thin 3px track, 20px thumb, no glow) */
+/* Range Slider (thin 3px track, 16px thumb, no glow) */
 input[type='range'].brokex-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -246,8 +257,8 @@ input[type='range'].brokex-slider {
 input[type='range'].brokex-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: var(--text-primary);
   border: 2px solid var(--accent);
@@ -256,12 +267,12 @@ input[type='range'].brokex-slider::-webkit-slider-thumb {
 }
 
 input[type='range'].brokex-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.06);
+  transform: scale(1.08);
 }
 
 input[type='range'].brokex-slider::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: var(--text-primary);
   border: 2px solid var(--accent);

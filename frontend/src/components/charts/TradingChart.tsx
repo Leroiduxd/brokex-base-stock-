@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import * as Tooltip from '@radix-ui/react-tooltip';
 import {
   CandlestickSeries,
   ColorType,
@@ -11,9 +12,11 @@ import {
   type ISeriesApi,
   type Time,
 } from 'lightweight-charts';
-import { Maximize2 } from 'lucide-react';
+import { Info, Layers, Maximize2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { generateDeterministicCandles } from '@/services/providers/mock/ohlcvGenerator';
 import { useMockProtocol } from '@/services/providers/mock/mockContext';
+import { PoolDepthRail } from '@/components/trading/PoolDepthRail';
 import { calculatePositionMetrics, formatCompactUsd, formatPct, formatUsd } from '@/lib/math';
 import type { MarketSymbol, OhlcvCandle, Timeframe } from '@/types/protocol';
 import { cn } from '@/lib/cn';
@@ -60,8 +63,10 @@ interface TradingChartProps {
 }
 
 export const TradingChart: React.FC<TradingChartProps> = ({ symbol, currentPrice }) => {
+  const { t } = useTranslation();
   const { state, tickSeq } = useMockProtocol();
   const [timeframe, setTimeframe] = useState<Timeframe>('15m');
+  const [depthOpen, setDepthOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
@@ -91,7 +96,6 @@ export const TradingChart: React.FC<TradingChartProps> = ({ symbol, currentPrice
   const barDeltaPct =
     activeBar && activeBar.open > 0 ? ((activeBar.close - activeBar.open) / activeBar.open) * 100 : 0;
 
-  // Initialize Lightweight Charts instance once using CSS design tokens
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -128,8 +132,8 @@ export const TradingChart: React.FC<TradingChartProps> = ({ symbol, currentPrice
       rightPriceScale: {
         borderColor: tk.separator,
         scaleMargins: {
-          top: 0.08,
-          bottom: 0.25,
+          top: 0.1,
+          bottom: 0.2,
         },
       },
       timeScale: {
@@ -159,9 +163,10 @@ export const TradingChart: React.FC<TradingChartProps> = ({ symbol, currentPrice
       priceScaleId: 'volume',
     });
 
+    // Volume histogram occupies the bottom ~18%
     chart.priceScale('volume').applyOptions({
       scaleMargins: {
-        top: 0.78,
+        top: 0.82,
         bottom: 0,
       },
     });
@@ -190,7 +195,6 @@ export const TradingChart: React.FC<TradingChartProps> = ({ symbol, currentPrice
     };
   }, []);
 
-  // Load dataset when symbol or timeframe changes
   useEffect(() => {
     const chart = chartRef.current;
     const candleSeries = candleSeriesRef.current;
@@ -234,7 +238,6 @@ export const TradingChart: React.FC<TradingChartProps> = ({ symbol, currentPrice
     };
   }, [baseCandles]);
 
-  // Stream live updates to the active candle on every simulated tick
   useEffect(() => {
     const candleSeries = candleSeriesRef.current;
     const volumeSeries = volumeSeriesRef.current;
@@ -256,7 +259,6 @@ export const TradingChart: React.FC<TradingChartProps> = ({ symbol, currentPrice
     });
   }, [liveLastCandle]);
 
-  // Plot open Position Entry & Liquidation lines directly on the chart
   const marketPositions = useMemo(
     () => state.positions.filter((p) => p.symbol === symbol),
     [state.positions, symbol],
@@ -300,18 +302,21 @@ export const TradingChart: React.FC<TradingChartProps> = ({ symbol, currentPrice
   }, [marketPositions, symbol, state.assets, currentPrice]);
 
   return (
-    <div className="terminal-panel flex h-full flex-col overflow-hidden">
-      {/* Chart Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--separator)] px-4 py-2.5">
-        <div className="flex items-center gap-1.5">
-          <div className="flex items-center gap-0.5 rounded-[10px] bg-[var(--surface-2)] p-0.5">
+    <div className="relative h-full w-full overflow-hidden bg-[var(--bg-canvas)]">
+      {/* Lightweight Charts Canvas fills 100% of remaining height */}
+      <div ref={containerRef} className="h-full w-full" />
+
+      {/* Top-Left Overlaid Toolbar: Timeframes + OHLC Legend */}
+      <div className="pointer-events-none absolute left-3 top-2.5 right-3 z-10 flex flex-wrap items-center justify-between gap-2">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-[6px] bg-[var(--surface-1)]/85 px-2 py-1 backdrop-blur-[8px]">
+          <div className="flex items-center gap-0.5">
             {TIMEFRAMES.map((tf) => (
               <button
                 key={tf}
                 type="button"
                 onClick={() => setTimeframe(tf)}
                 className={cn(
-                  'rounded-[8px] px-2.5 py-1 text-[12px] font-medium transition-colors duration-200',
+                  'rounded-[4px] px-1.5 py-0.5 text-[11px] font-medium transition-colors',
                   timeframe === tf
                     ? 'bg-[var(--surface-3)] text-[var(--text-primary)]'
                     : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]',
@@ -322,73 +327,92 @@ export const TradingChart: React.FC<TradingChartProps> = ({ symbol, currentPrice
             ))}
           </div>
 
+          <span className="h-3 w-px bg-[var(--separator)]" />
+
+          {activeBar && (
+            <div className="hidden flex-wrap items-center gap-x-2.5 tabular-nums text-[11px] text-[var(--text-tertiary)] sm:flex">
+              <span>
+                O <span className="text-[var(--text-primary)]">{formatUsd(activeBar.open)}</span>
+              </span>
+              <span>
+                H <span className="text-[var(--positive)]">{formatUsd(activeBar.high)}</span>
+              </span>
+              <span>
+                L <span className="text-[var(--negative)]">{formatUsd(activeBar.low)}</span>
+              </span>
+              <span>
+                C <span className="text-[var(--text-primary)]">{formatUsd(activeBar.close)}</span>
+              </span>
+              <span
+                className={cn(
+                  'font-medium',
+                  barDeltaPct >= 0 ? 'text-[var(--positive)]' : 'text-[var(--negative)]',
+                )}
+              >
+                {formatPct(barDeltaPct, true)}
+              </span>
+              <span className="flex items-center gap-1">
+                <span>Vol {formatCompactUsd(activeBar.volume)}</span>
+                <Tooltip.Provider delayDuration={150}>
+                  <Tooltip.Root>
+                    <Tooltip.Trigger asChild>
+                      <button
+                        type="button"
+                        aria-label={t('trade.volumeDisclaimer')}
+                        className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                      >
+                        <Info className="h-3 w-3" />
+                      </button>
+                    </Tooltip.Trigger>
+                    <Tooltip.Portal>
+                      <Tooltip.Content
+                        sideOffset={6}
+                        className="z-50 max-w-[240px] rounded-[8px] border border-[var(--separator)] bg-[var(--surface-3)] px-2.5 py-1.5 text-[11px] text-[var(--text-primary)]"
+                      >
+                        {t('trade.volumeDisclaimer')}
+                      </Tooltip.Content>
+                    </Tooltip.Portal>
+                  </Tooltip.Root>
+                </Tooltip.Provider>
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Top-Right Overlaid Controls: Fit + Depth Overlay Toggle */}
+        <div className="pointer-events-auto flex items-center gap-1 rounded-[6px] bg-[var(--surface-1)]/85 px-1.5 py-1 backdrop-blur-[8px]">
           <button
             type="button"
             onClick={() => chartRef.current?.timeScale().fitContent()}
             title="Reset chart zoom"
             aria-label="Reset chart zoom"
-            className="flex h-7 w-7 items-center justify-center rounded-[8px] text-[var(--text-tertiary)] transition-colors duration-200 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]"
+            className="flex h-6 w-6 items-center justify-center rounded-[4px] text-[var(--text-tertiary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]"
           >
-            <Maximize2 className="h-3.5 w-3.5" />
+            <Maximize2 className="h-3 w-3" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDepthOpen((v) => !v)}
+            className={cn(
+              'inline-flex h-6 items-center gap-1 rounded-[4px] px-2 text-[11px] font-medium transition-colors',
+              depthOpen
+                ? 'bg-[var(--surface-3)] text-[var(--text-primary)]'
+                : 'text-[var(--text-tertiary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]',
+            )}
+          >
+            <Layers className="h-3 w-3" />
+            <span>{t('trade.depth')}</span>
           </button>
         </div>
-
-        {/* Crosshair OHLC + DEX Pool Volume Readout */}
-        {activeBar && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums text-[12px] text-[var(--text-tertiary)]">
-            <span>
-              O <span className="font-medium text-[var(--text-primary)]">{formatUsd(activeBar.open)}</span>
-            </span>
-            <span>
-              H <span className="font-medium text-[var(--positive)]">{formatUsd(activeBar.high)}</span>
-            </span>
-            <span>
-              L <span className="font-medium text-[var(--negative)]">{formatUsd(activeBar.low)}</span>
-            </span>
-            <span>
-              C <span className="font-medium text-[var(--text-primary)]">{formatUsd(activeBar.close)}</span>
-            </span>
-            <span
-              className={cn(
-                'rounded-[6px] px-1.5 py-0.5 text-[11px] font-medium',
-                barDeltaPct >= 0
-                  ? 'bg-[var(--positive-bg)] text-[var(--positive)]'
-                  : 'bg-[var(--negative-bg)] text-[var(--negative)]',
-              )}
-            >
-              {formatPct(barDeltaPct, true)}
-            </span>
-            <span className="border-l border-[var(--separator)] pl-3">
-              DEX Vol{' '}
-              <span className="font-medium text-[var(--text-primary)]">
-                {formatCompactUsd(activeBar.volume)}
-              </span>
-            </span>
-          </div>
-        )}
       </div>
 
-      {/* Lightweight Charts Canvas (transparent background over surface-1) */}
-      <div className="relative min-h-[380px] w-full flex-1 bg-transparent">
-        <div ref={containerRef} className="h-full w-full" />
-        <div className="pointer-events-none absolute left-3.5 top-3 flex items-center gap-2 rounded-[6px] border border-[var(--separator)] bg-[var(--surface-2)]/90 px-2.5 py-1 text-[11px]">
-          <span className="font-medium text-[var(--text-primary)]">{symbol} / USDC</span>
-          <span className="tabular-nums font-medium text-[var(--text-secondary)]">
-            {formatUsd(currentPrice)}
-          </span>
-          {marketPositions.length > 0 && (
-            <span className="text-[11px] font-medium text-[var(--positive)]">
-              {marketPositions.length} active
-            </span>
-          )}
+      {/* Compact Right-Edge Depth Overlay (closed by default) */}
+      {depthOpen && (
+        <div className="animate-modal-rise absolute bottom-2 right-2 top-11 z-20 w-[216px] overflow-hidden rounded-[8px] border border-[var(--separator)] bg-[var(--surface-1)]/95 backdrop-blur-[12px]">
+          <PoolDepthRail symbol={symbol} />
         </div>
-      </div>
-
-      {/* Volume Source Footnote */}
-      <div className="flex items-center justify-between border-t border-[var(--separator)] px-4 py-2 text-[11px] text-[var(--text-tertiary)]">
-        <span>Aerodrome CL Pool Volume (Base)</span>
-        <span className="hidden tabular-nums sm:inline">DEX OHLCV</span>
-      </div>
+      )}
     </div>
   );
 };

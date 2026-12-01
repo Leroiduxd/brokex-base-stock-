@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatUsd } from '@/lib/math';
+import { formatNumber } from '@/lib/math';
 
 interface AmountFieldProps {
   value: string;
@@ -14,8 +14,18 @@ export const AmountField: React.FC<AmountFieldProps> = ({ value, onChange, avail
   const { t } = useTranslation();
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-baseline justify-between gap-2">
+    <div className="space-y-1">
+      <div className="flex items-center justify-between text-[11px]">
+        <label htmlFor="collateral-input" className="text-[var(--text-tertiary)]">
+          {t('trade.collateral')}
+        </label>
+        <span className="tabular-nums text-[var(--text-tertiary)]">
+          {t('trade.available')} {formatNumber(availableUsdc, 2)}
+        </span>
+      </div>
+
+      {/* Max 1 bordered container in Order Panel: this input on focus */}
+      <div className="flex h-9 items-center justify-between gap-2 rounded-[8px] border border-transparent bg-[var(--surface-2)] px-2.5 transition-colors focus-within:border-[var(--accent)]">
         <input
           id="collateral-input"
           aria-label={t('trade.collateral')}
@@ -25,14 +35,14 @@ export const AmountField: React.FC<AmountFieldProps> = ({ value, onChange, avail
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="0"
-          className="w-full min-w-0 bg-transparent text-[28px] font-semibold leading-none tracking-[-0.02em] text-[var(--text-primary)] tabular-nums focus:outline-none"
+          className="w-full min-w-0 bg-transparent text-[15px] font-semibold text-[var(--text-primary)] tabular-nums focus:outline-none"
         />
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1">
           <svg
             viewBox="0 0 24 24"
             aria-hidden="true"
-            className="h-5 w-5 shrink-0 text-[var(--accent)]"
+            className="h-4 w-4 shrink-0 text-[var(--accent)]"
             fill="none"
           >
             <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.75" />
@@ -43,29 +53,21 @@ export const AmountField: React.FC<AmountFieldProps> = ({ value, onChange, avail
               strokeLinecap="round"
             />
           </svg>
-          <span className="text-[15px] font-medium tracking-[-0.01em] text-[var(--text-secondary)]">
-            USDC
-          </span>
+          <span className="text-[12px] font-medium text-[var(--text-secondary)]">USDC</span>
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 text-[12px]">
-        <span className="tabular-nums text-[var(--text-tertiary)]">
-          {t('trade.available')} {formatUsd(availableUsdc)}
-        </span>
-
-        <div className="flex items-center gap-3">
-          {SHORTCUT_PCTS.map((pct) => (
-            <button
-              key={pct}
-              type="button"
-              onClick={() => onChange(Math.floor((availableUsdc * pct) / 100).toString())}
-              className="tabular-nums font-medium text-[var(--text-secondary)] transition-colors duration-200 hover:text-[var(--accent)]"
-            >
-              {pct === 100 ? t('trade.max') : `${pct}%`}
-            </button>
-          ))}
-        </div>
+      <div className="flex items-center justify-end gap-3 pt-0.5 text-[11px]">
+        {SHORTCUT_PCTS.map((pct) => (
+          <button
+            key={pct}
+            type="button"
+            onClick={() => onChange(Math.floor((availableUsdc * pct) / 100).toString())}
+            className="tabular-nums font-medium text-[var(--text-tertiary)] transition-colors hover:text-[var(--accent)]"
+          >
+            {pct === 100 ? t('trade.max') : `${pct}%`}
+          </button>
+        ))}
       </div>
     </div>
   );

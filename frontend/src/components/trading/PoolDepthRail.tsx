@@ -84,7 +84,7 @@ export const PoolDepthRail: React.FC<PoolDepthRailProps> = ({ symbol }) => {
   }, [symbol, price, tickSeq]);
 
   return (
-    <div className="terminal-panel flex h-full flex-col overflow-hidden">
+    <div className="flex h-full flex-col overflow-hidden bg-transparent">
       {/* Segmented Header */}
       <div className="border-b border-[var(--separator)] px-3 py-2.5">
         <div className="relative grid w-full grid-cols-2 rounded-[10px] bg-[var(--surface-2)] p-0.5">

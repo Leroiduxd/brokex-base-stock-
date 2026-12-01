@@ -36,6 +36,7 @@ export const MockProtocolProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [selectedSymbol, setSelectedSymbol] = useState<MarketSymbol>('NVDAc');
   const [liveSimEnabled, setLiveSimEnabled] = useState(true);
+  const [wrongNetworkSim, setWrongNetworkSim] = useState(false);
   const [tickSeq, setTickSeq] = useState(0);
   const [lastTickDir, setLastTickDir] = useState<Record<MarketSymbol, 'up' | 'down' | 'flat'>>({
     NVDAc: 'flat',
@@ -51,6 +52,10 @@ export const MockProtocolProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const toggleLiveSim = useCallback(() => {
     setLiveSimEnabled((prev) => !prev);
+  }, []);
+
+  const toggleWrongNetworkSim = useCallback(() => {
+    setWrongNetworkSim((prev) => !prev);
   }, []);
 
   // Deterministic live micro-tick simulation for realistic terminal movement
@@ -1209,6 +1214,8 @@ export const MockProtocolProvider: React.FC<{ children: React.ReactNode }> = ({ 
       setSelectedSymbol,
       liveSimEnabled,
       toggleLiveSim,
+      wrongNetworkSim,
+      toggleWrongNetworkSim,
       tickSeq,
       lastTickDir,
       dismissToast,
@@ -1245,6 +1252,8 @@ export const MockProtocolProvider: React.FC<{ children: React.ReactNode }> = ({ 
       selectedSymbol,
       liveSimEnabled,
       toggleLiveSim,
+      wrongNetworkSim,
+      toggleWrongNetworkSim,
       tickSeq,
       lastTickDir,
       dismissToast,

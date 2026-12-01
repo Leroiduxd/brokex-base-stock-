@@ -30,6 +30,8 @@ export interface MockProtocolContextValue {
   setSelectedSymbol: (symbol: MarketSymbol) => void;
   liveSimEnabled: boolean;
   toggleLiveSim: () => void;
+  wrongNetworkSim: boolean;
+  toggleWrongNetworkSim: () => void;
   tickSeq: number;
   lastTickDir: Record<MarketSymbol, 'up' | 'down' | 'flat'>;
   dismissToast: (id: string) => void;

@@ -24,6 +24,8 @@ interface ConfirmSheetProps {
   usePendingClose: boolean;
   leverageX: number;
   openPreview: OpenOrderPreview;
+  liquidationDistancePct: number | null;
+  borrowAprPct: number;
   closeSharesNum: number;
   closePreview: { estValue: number; estFee: number; estPnl: number };
 }
@@ -41,6 +43,8 @@ export const ConfirmSheet: React.FC<ConfirmSheetProps> = ({
   usePendingClose,
   leverageX,
   openPreview,
+  liquidationDistancePct,
+  borrowAprPct,
   closeSharesNum,
   closePreview,
 }) => {
@@ -65,13 +69,13 @@ export const ConfirmSheet: React.FC<ConfirmSheetProps> = ({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[12px]" />
-        <Dialog.Content className="animate-modal-rise fixed left-1/2 top-1/2 z-50 w-[calc(100%-24px)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[12px] border border-[var(--separator)] bg-[var(--surface-2)] p-5">
+        <Dialog.Content className="animate-modal-rise fixed bottom-0 left-0 right-0 z-50 rounded-t-[12px] border border-[var(--separator)] bg-[var(--surface-2)] p-4 sm:bottom-auto sm:left-1/2 sm:right-auto sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[12px]">
           <div className="flex items-start justify-between">
             <div>
-              <Dialog.Title className="text-[17px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+              <Dialog.Title className="text-[15px] font-semibold text-[var(--text-primary)]">
                 {t('trade.confirmTitle')}
               </Dialog.Title>
-              <Dialog.Description className="mt-1 text-[13px] text-[var(--text-secondary)]">
+              <Dialog.Description className="mt-0.5 text-[12px] text-[var(--text-secondary)]">
                 {t('trade.confirmSubtitle')}
               </Dialog.Description>
             </div>
@@ -79,14 +83,14 @@ export const ConfirmSheet: React.FC<ConfirmSheetProps> = ({
               <button
                 type="button"
                 aria-label="Close modal"
-                className="rounded-[8px] p-1.5 text-[var(--text-tertiary)] transition-colors hover:bg-[var(--surface-3)] hover:text-[var(--text-primary)]"
+                className="rounded-[6px] p-1 text-[var(--text-tertiary)] transition-colors hover:bg-[var(--surface-3)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-4 w-4" />
               </button>
             </Dialog.Close>
           </div>
 
-          <div className="mt-4 space-y-2.5 border-t border-[var(--separator)] pt-4 text-[13px]">
+          <div className="mt-3 space-y-1.5 border-t border-[var(--separator)] pt-3 text-[12px]">
             <div className="flex justify-between">
               <span className="text-[var(--text-tertiary)]">Market & Side</span>
               <span className="font-medium text-[var(--text-primary)]">
@@ -95,7 +99,7 @@ export const ConfirmSheet: React.FC<ConfirmSheetProps> = ({
             </div>
             <div className="flex justify-between">
               <span className="text-[var(--text-tertiary)]">Router Method</span>
-              <span className="font-mono-addr text-[12px] text-[var(--accent)]">{routerMethod}</span>
+              <span className="font-mono-addr text-[11px] text-[var(--accent)]">{routerMethod}</span>
             </div>
 
             {actionTab === 'OPEN' ? (
@@ -115,9 +119,33 @@ export const ConfirmSheet: React.FC<ConfirmSheetProps> = ({
                   </span>
                 </div>
                 <div className="flex justify-between">
+                  <span className="text-[var(--text-tertiary)]">{t('trade.estimatedEntryPrice')}</span>
+                  <span className="tabular-nums text-[var(--text-primary)]">
+                    {formatUsd(openPreview.estimatedExecPrice)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
                   <span className="text-[var(--text-tertiary)]">{t('trade.liqPriceLabel')}</span>
                   <span className="tabular-nums text-[var(--negative)]">
                     {openPreview.estimatedLiqPrice > 0 ? formatUsd(openPreview.estimatedLiqPrice) : '—'}
+                    {liquidationDistancePct !== null && (
+                      <span className="ml-1 text-[var(--text-secondary)]">
+                        ({liquidationDistancePct >= 0 ? '+' : ''}
+                        {liquidationDistancePct.toFixed(1)}%)
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-tertiary)]">{t('trade.borrowApr')}</span>
+                  <span className="tabular-nums text-[var(--text-secondary)]">
+                    {borrowAprPct.toFixed(2)}%
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-tertiary)]">{t('trade.estimatedFees')}</span>
+                  <span className="tabular-nums text-[var(--text-secondary)]">
+                    {formatUsd(openPreview.openFeeUsdc)}
                   </span>
                 </div>
               </>
@@ -130,7 +158,7 @@ export const ConfirmSheet: React.FC<ConfirmSheetProps> = ({
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[var(--text-tertiary)]">{t('trade.estimatedCloseValue')}</span>
+                  <span className="text-[var(--text-tertiary)]">{t('trade.youReceive')}</span>
                   <span className="tabular-nums font-semibold text-[var(--text-primary)]">
                     {formatUsd(closePreview.estValue)}
                   </span>
@@ -152,18 +180,18 @@ export const ConfirmSheet: React.FC<ConfirmSheetProps> = ({
           </div>
 
           {usePendingClose && actionTab === 'CLOSE' && direction === 'LONG' && (
-            <div className="mt-3 flex items-start gap-2 rounded-[10px] border border-[var(--warning-border)] bg-[var(--warning-bg)] p-3 text-[12px] text-[var(--warning)]">
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="mt-3 flex items-start gap-2 rounded-[8px] border border-[var(--warning-border)] bg-[var(--warning-bg)] p-2.5 text-[11px] text-[var(--warning)]">
+              <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{t('trade.pendingCloseNotice')}</span>
             </div>
           )}
 
-          <div className="mt-5 flex items-center justify-end gap-2">
+          <div className="mt-4 flex items-center justify-end gap-2">
             <Dialog.Close asChild>
               <button
                 type="button"
                 disabled={submitting}
-                className="rounded-[10px] border border-[var(--separator)] px-4 py-2 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-3)] hover:text-[var(--text-primary)]"
+                className="h-9 rounded-[8px] border border-[var(--separator)] px-3.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-3)] hover:text-[var(--text-primary)]"
               >
                 {t('trade.cancel')}
               </button>
@@ -172,10 +200,10 @@ export const ConfirmSheet: React.FC<ConfirmSheetProps> = ({
               type="button"
               disabled={submitting}
               onClick={onConfirm}
-              className="btn-tactile-primary inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--accent)] px-4 py-2 text-[13px] font-medium text-[var(--text-inverse)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              className="btn-tactile-primary inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-[var(--accent)] px-4 text-[12px] font-semibold text-[var(--text-inverse)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              {t('trade.confirmSubmit')}
+              {submitting ? t('trade.confirming') : t('trade.confirmSubmit')}
             </button>
           </div>
         </Dialog.Content>

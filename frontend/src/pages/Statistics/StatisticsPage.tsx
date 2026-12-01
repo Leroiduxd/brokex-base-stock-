@@ -15,7 +15,7 @@ import {
 } from 'recharts';
 import { useTranslation } from 'react-i18next';
 import { MARKET_LIST } from '@/config/markets';
-import { useMockProtocol } from '@/services/providers/mock/mockStore';
+import { useMockProtocol } from '@/services/providers/mock/mockContext';
 import {
   calculateSharePrice,
   calculateVaultNav,

@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
-import { useMockProtocol } from '@/services/providers/mock/mockStore';
+import { useMockProtocol } from '@/services/providers/mock/mockContext';
 import { cn } from '@/lib/cn';
 
 export const ToastViewport: React.FC = () => {
@@ -17,7 +17,7 @@ export const ToastViewport: React.FC = () => {
         <div
           key={toast.id}
           className={cn(
-            'pointer-events-auto flex items-start gap-2.5 rounded-lg border bg-[var(--bg-surface)] px-3.5 py-3 shadow-[var(--shadow-md)] transition-all duration-150',
+            'animate-modal-rise pointer-events-auto flex items-start gap-2.5 rounded-[12px] border bg-[var(--surface-2)] px-3.5 py-3 transition-all duration-200',
             toast.variant === 'success' && 'border-[var(--positive-border)]',
             toast.variant === 'error' && 'border-[var(--negative-border)]',
             toast.variant === 'info' && 'border-[var(--accent-border)]',

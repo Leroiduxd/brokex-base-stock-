@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Info, Loader2, PlusCircle, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useMockProtocol } from '@/services/providers/mock/mockStore';
+import { useMockProtocol } from '@/services/providers/mock/mockContext';
 import {
   calculatePositionMetrics,
   formatNumber,
@@ -500,8 +500,8 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
       {/* Add Margin Modal */}
       <Dialog.Root open={Boolean(marginModalPos)} onOpenChange={(o) => !o && setMarginModalPos(null)}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-md)]">
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[8px]" />
+          <Dialog.Content className="animate-modal-rise fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-[12px] border border-[var(--separator)] bg-[var(--surface-2)] p-5">
             <div className="flex items-center justify-between">
               <Dialog.Title className="text-sm font-semibold text-[var(--text-primary)]">
                 Add Margin · {marginModalPos?.symbol} {marginModalPos?.direction}
@@ -556,8 +556,8 @@ export const PositionsPanel: React.FC<PositionsPanelProps> = ({ onSelectMarket, 
       {/* Position Details Modal */}
       <Dialog.Root open={Boolean(detailPos)} onOpenChange={(o) => !o && setDetailPos(null)}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-md)]">
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[8px]" />
+          <Dialog.Content className="animate-modal-rise fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[12px] border border-[var(--separator)] bg-[var(--surface-2)] p-5">
             {detailPos && (() => {
               const snap = state.snapshots[detailPos.symbol];
               const cfg = state.assets[detailPos.symbol];

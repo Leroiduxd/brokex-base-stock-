@@ -1,75 +1,113 @@
 @import "tailwindcss";
 
 :root {
-  /* BROKEX Dark-First Institutional DeFi Tokens */
-  --bg-canvas: #0A0D14;
-  --bg-surface: #10151F;
-  --bg-subtle: #161C28;
-  --bg-hover: #1C2333;
-  --bg-active: #222B3E;
+  /* ==========================================================================
+     BROKEX Design System — Single Source of Truth (Dark-First, Apple-like)
+     ========================================================================== */
 
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-strong: rgba(255, 255, 255, 0.12);
-  --border-focus: #0052FF;
+  /* Backgrounds & Surface Elevation (depth by elevation, not shadows) */
+  --bg-page: #000000;
+  --bg-canvas: #0B0B0D;
+  --surface-1: #111113;
+  --surface-2: #1C1C1E;
+  --surface-3: #2C2C2E;
 
-  --text-primary: #E8ECF4;
-  --text-secondary: #B4BDD0;
-  --text-muted: #8A94A8;
+  /* Hairlines */
+  --separator: rgba(255, 255, 255, 0.08);
+  --separator-strong: rgba(255, 255, 255, 0.14);
+
+  /* Text Hierarchy (text-tertiary >= 4.5:1 on #0B0B0D/#111113) */
+  --text-primary: #F5F5F7;
+  --text-secondary: #A1A1A6;
+  --text-tertiary: #8E8E93;
+  --text-disabled: #6E6E73;
   --text-inverse: #FFFFFF;
 
-  /* Single Accent: Base Blue */
-  --accent-primary: #0052FF;
-  --accent-hover: #1A66FF;
-  --accent-subtle: rgba(0, 82, 255, 0.14);
-  --accent-border: rgba(0, 82, 255, 0.36);
+  /* Single Accent (primary CTA, active tab, active nav icon, focus ring ONLY) */
+  --accent: #0A84FF;
+  --accent-hover: #2994FF;
+  --accent-subtle: rgba(10, 132, 255, 0.14);
+  --accent-border: rgba(10, 132, 255, 0.36);
 
-  /* Semantic Long / Short */
-  --positive: #22C58B;
-  --positive-bg: rgba(34, 197, 139, 0.12);
-  --positive-border: rgba(34, 197, 139, 0.28);
+  /* Semantic (values & PnL ONLY, never decoration) */
+  --positive: #30D158;
+  --positive-bg: rgba(48, 209, 88, 0.12);
+  --positive-border: rgba(48, 209, 88, 0.28);
 
-  --negative: #F0545B;
-  --negative-bg: rgba(240, 84, 91, 0.12);
-  --negative-border: rgba(240, 84, 91, 0.28);
+  --negative: #FF453A;
+  --negative-bg: rgba(255, 69, 58, 0.12);
+  --negative-border: rgba(255, 69, 58, 0.28);
 
-  --warning: #E5A93B;
-  --warning-bg: rgba(229, 169, 59, 0.12);
-  --warning-border: rgba(229, 169, 59, 0.28);
+  --warning: #FF9F0A;
+  --warning-bg: rgba(255, 159, 10, 0.12);
+  --warning-border: rgba(255, 159, 10, 0.28);
 
-  /* Elevation */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.32);
-  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.48);
+  /* Charts (Lightweight Charts + Recharts) */
+  --chart-grid: rgba(255, 255, 255, 0.04);
+  --chart-crosshair: #6E6E73;
+  --chart-axis: #8E8E93;
+  --chart-volume-up: rgba(48, 209, 88, 0.25);
+  --chart-volume-down: rgba(255, 69, 58, 0.25);
 
-  /* Radii: 12px cards / 8px inputs */
-  --radius-sm: 8px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  /* Radii: 12px panels, 10px inputs/buttons, 6px chips */
+  --radius-panel: 12px;
+  --radius-control: 10px;
+  --radius-chip: 6px;
 
   /* Typography */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Motion: 150-200ms ease-out */
-  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-fast: 150ms;
-  --duration-normal: 200ms;
+  /* Motion */
+  --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-fast: 200ms;
+  --duration-normal: 250ms;
+  --duration-slow: 300ms;
+
+  /* --------------------------------------------------------------------------
+     Backward-compatible aliases (keeps untouched Vault/Stats/Admin functional
+     during Phase 2a before they are migrated in Phases 4-6)
+     -------------------------------------------------------------------------- */
+  --bg-surface: var(--surface-1);
+  --bg-subtle: var(--surface-2);
+  --bg-hover: var(--surface-2);
+  --bg-active: var(--surface-3);
+  --border-subtle: var(--separator);
+  --border-strong: var(--separator-strong);
+  --border-focus: var(--accent);
+  --text-muted: var(--text-tertiary);
+  --accent-primary: var(--accent);
+  --radius-sm: var(--radius-chip);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-panel);
+  --ease-standard: var(--ease-apple);
 }
 
-/* Secondary Light Theme */
+/* Future Light Theme (prepared via tokens, not active in initial build) */
 [data-theme='light'] {
-  --bg-canvas: #F5F7FA;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #EDF1F7;
-  --bg-hover: #E5EAF2;
-  --bg-active: #DCE3EE;
-  --border-subtle: rgba(15, 23, 42, 0.08);
-  --border-strong: rgba(15, 23, 42, 0.16);
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-muted: #64748B;
-  --accent-subtle: rgba(0, 82, 255, 0.10);
-  --accent-border: rgba(0, 82, 255, 0.28);
+  --bg-page: #F2F2F7;
+  --bg-canvas: #F5F5F7;
+  --surface-1: #FFFFFF;
+  --surface-2: #F2F2F7;
+  --surface-3: #E5E5EA;
+  --separator: rgba(0, 0, 0, 0.08);
+  --separator-strong: rgba(0, 0, 0, 0.14);
+  --text-primary: #1D1D1F;
+  --text-secondary: #515154;
+  --text-tertiary: #6E6E73;
+  --text-disabled: #8E8E93;
+  --accent: #007AFF;
+  --accent-hover: #0066D6;
+  --accent-subtle: rgba(0, 122, 255, 0.10);
+  --accent-border: rgba(0, 122, 255, 0.28);
+  --positive: #248A3D;
+  --negative: #D70015;
+  --warning: #B25000;
+  --chart-grid: rgba(0, 0, 0, 0.05);
+  --chart-crosshair: #8E8E93;
+  --chart-axis: #6E6E73;
+  --chart-volume-up: rgba(36, 138, 61, 0.25);
+  --chart-volume-down: rgba(215, 0, 21, 0.25);
 }
 
 @layer base {
@@ -82,14 +120,25 @@
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   * {
-    border-color: var(--border-subtle);
+    border-color: var(--separator);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-disabled);
   }
 }
 
-/* Tabular numbers in Inter (one sans family across all numbers) */
+/* Tabular numbers on EVERY number, price, and table cell */
 .font-mono-num,
 .tabular-nums {
   font-family: var(--font-sans);
@@ -102,22 +151,32 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Surface-1 Card Container (12px radius, 1px hairline border) */
+/* Surface-1 Panel (12px radius, 1px hairline, elevation without shadows) */
 .terminal-panel {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  background: var(--surface-1);
+  border: 1px solid var(--separator);
+  border-radius: var(--radius-panel);
+}
+
+/* Subtle glass blur ONLY for sticky headers & modals */
+.surface-glass {
+  background: rgba(17, 17, 19, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 .btn-tactile-primary {
-  transition: background-color 150ms ease-out, opacity 150ms ease-out, transform 150ms ease-out;
+  transition:
+    background-color var(--duration-fast) var(--ease-apple),
+    opacity var(--duration-fast) var(--ease-apple),
+    transform var(--duration-fast) var(--ease-apple);
 }
 
 .btn-tactile-primary:active:not(:disabled) {
   transform: scale(0.99);
 }
 
-/* Subtle Number Tick Flash on Price Only (150-200ms ease-out) */
+/* Subtle Number Tick Transition on Price / PnL */
 @keyframes flashUp {
   0% {
     color: var(--positive);
@@ -137,54 +196,80 @@
 }
 
 .animate-flash-up {
-  animation: flashUp 200ms ease-out;
+  animation: flashUp 250ms var(--ease-apple);
 }
 
 .animate-flash-down {
-  animation: flashDown 200ms ease-out;
+  animation: flashDown 250ms var(--ease-apple);
 }
 
-@keyframes livePulse {
+/* ONLY pulsing element in the app: DEMO MODE dot */
+@keyframes demoDotPulse {
   0%, 100% {
     opacity: 1;
   }
   50% {
-    opacity: 0.4;
+    opacity: 0.35;
   }
 }
 
-.animate-live-dot {
-  animation: livePulse 2s ease-in-out infinite;
+.animate-demo-dot {
+  animation: demoDotPulse 2.2s ease-in-out infinite;
 }
 
-/* Institutional Range Slider */
+/* Modal / Sheet Rise */
+@keyframes modalRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-rise {
+  animation: modalRise var(--duration-normal) var(--ease-apple);
+}
+
+/* Range Slider (thin 3px track, 20px thumb, no glow) */
 input[type='range'].brokex-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 4px;
+  height: 3px;
   border-radius: 999px;
-  background: var(--bg-subtle);
+  background: var(--surface-3);
   outline: none;
 }
 
 input[type='range'].brokex-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: #E8ECF4;
-  border: 2px solid #0052FF;
+  background: var(--text-primary);
+  border: 2px solid var(--accent);
   cursor: pointer;
-  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+  transition: transform var(--duration-fast) var(--ease-apple);
 }
 
 input[type='range'].brokex-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.1);
-  box-shadow: 0 0 0 4px rgba(0, 82, 255, 0.22);
+  transform: scale(1.06);
 }
 
-/* Dark-first Scrollbars */
+input[type='range'].brokex-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--text-primary);
+  border: 2px solid var(--accent);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-apple);
+}
+
+/* Minimal Dark Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -195,12 +280,12 @@ input[type='range'].brokex-slider::-webkit-slider-thumb:hover {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.10);
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.18);
 }
 
 @media (prefers-reduced-motion: reduce) {

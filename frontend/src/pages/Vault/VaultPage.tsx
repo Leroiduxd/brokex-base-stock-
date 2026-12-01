@@ -12,7 +12,7 @@ import {
 } from 'recharts';
 import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Clock, Loader2, ShieldAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useMockProtocol } from '@/services/providers/mock/mockStore';
+import { useMockProtocol } from '@/services/providers/mock/mockContext';
 import {
   calculateAvailableLiquidityForNewLongs,
   calculateQueuedWithdrawalAssets,

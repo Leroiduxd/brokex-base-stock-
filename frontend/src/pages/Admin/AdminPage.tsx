@@ -13,7 +13,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { BASE_INFRASTRUCTURE, MARKET_LIST } from '@/config/markets';
 import { verifyDemoAdminPin } from '@/features/admin/demoPinLock';
-import { useMockProtocol } from '@/services/providers/mock/mockStore';
+import { useMockProtocol } from '@/services/providers/mock/mockContext';
 import {
   calculateAvailableLiquidityForNewLongs,
   calculateLongAprBps,

@@ -16,9 +16,9 @@ export const TickerBar: React.FC<TickerBarProps> = ({ selectedSymbol, onSelectSy
   return (
     <div
       aria-label="Stock tickers"
-      className="flex h-9 shrink-0 items-center overflow-x-auto border-t border-[var(--separator)] bg-[var(--surface-1)] px-2 no-scrollbar"
+      className="no-scrollbar flex h-9 shrink-0 items-center overflow-x-auto overflow-y-hidden border-t border-[var(--separator)] bg-[var(--surface-1)] px-2"
     >
-      <div className="flex items-center divide-x divide-[var(--separator)]">
+      <div className="flex h-full items-center divide-x divide-[var(--separator)]">
         {MARKET_LIST.map((sym) => {
           const asset = state.assets[sym];
           const snap = state.snapshots[sym];

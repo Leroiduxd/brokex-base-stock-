@@ -16,7 +16,7 @@ export const TickerBar: React.FC<TickerBarProps> = ({ selectedSymbol, onSelectSy
   return (
     <div
       aria-label="Stock tickers"
-      className="flex h-7 shrink-0 items-center overflow-x-auto border-t border-[var(--separator)] bg-[var(--surface-1)] px-2 no-scrollbar"
+      className="flex h-9 shrink-0 items-center overflow-x-auto border-t border-[var(--separator)] bg-[var(--surface-1)] px-2 no-scrollbar"
     >
       <div className="flex items-center divide-x divide-[var(--separator)]">
         {MARKET_LIST.map((sym) => {
@@ -31,13 +31,13 @@ export const TickerBar: React.FC<TickerBarProps> = ({ selectedSymbol, onSelectSy
               type="button"
               onClick={() => onSelectSymbol(sym)}
               className={cn(
-                'flex h-7 shrink-0 items-center gap-1.5 px-2.5 text-[11px] transition-colors',
+                'flex h-9 shrink-0 items-center gap-2 px-3 text-[12px] transition-colors',
                 isSelected
                   ? 'bg-[var(--surface-2)] text-[var(--text-primary)]'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--surface-2)]/60 hover:text-[var(--text-primary)]',
               )}
             >
-              <img src={asset.logoPath} alt={sym} className="h-3.5 w-3.5 rounded-[3px]" />
+              <img src={asset.logoPath} alt={sym} className="h-4 w-4 rounded-[4px]" />
               <span className="font-semibold">{sym}</span>
               <span
                 key={`tb-${sym}-${tickSeq}`}

@@ -69,8 +69,8 @@ export const TradePage: React.FC = () => {
   return (
     <>
       {/* Desktop >= 1100px & height >= 640px: fixed 100% viewport CSS Grid, zero gaps/padding/cards */}
-      <div className="flex min-h-full flex-col bg-[var(--bg-canvas)] min-[1100px]:grid min-[1100px]:h-full min-[1100px]:min-h-[640px] min-[1100px]:grid-cols-[minmax(0,1fr)_clamp(320px,24vw,380px)] min-[1100px]:grid-rows-[minmax(0,1fr)_28px] min-[1100px]:gap-0 min-[1100px]:overflow-hidden">
-        {/* LEFT COLUMN: [48px Info Bar] [Chart minmax(0,1fr)] [Visible Splitter + Positions ~28dvh] */}
+      <div className="flex min-h-full flex-col bg-[var(--bg-canvas)] min-[1100px]:grid min-[1100px]:h-full min-[1100px]:min-h-[640px] min-[1100px]:grid-cols-[minmax(0,1fr)_clamp(320px,24vw,380px)] min-[1100px]:grid-rows-[minmax(0,1fr)] min-[1100px]:gap-0 min-[1100px]:overflow-hidden">
+        {/* LEFT COLUMN: [48px Info Bar] [Chart minmax(0,1fr)] [Visible Splitter + Positions + 28px TickerBar] */}
         <div
           ref={leftColRef}
           className="flex min-h-0 min-w-0 flex-1 flex-col min-[1100px]:h-full min-[1100px]:overflow-hidden"
@@ -111,6 +111,9 @@ export const TradePage: React.FC = () => {
               />
             </div>
           </div>
+
+          {/* Bottom Stock Tickers Bar (under left column only) */}
+          <TickerBar selectedSymbol={selectedSymbol} onSelectSymbol={setSelectedSymbol} />
         </div>
 
         {/* RIGHT COLUMN (Desktop >= 1100px): Full-height Order Panel, surface-1, left hairline */}
@@ -129,11 +132,6 @@ export const TradePage: React.FC = () => {
             presetCloseTarget={presetCloseTarget}
             onClearPreset={() => setPresetCloseTarget(null)}
           />
-        </div>
-
-        {/* Bottom Stock Tickers Bar (spans full terminal width on desktop) */}
-        <div className="min-[1100px]:col-span-2">
-          <TickerBar selectedSymbol={selectedSymbol} onSelectSymbol={setSelectedSymbol} />
         </div>
       </div>
 

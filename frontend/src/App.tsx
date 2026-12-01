@@ -16,10 +16,10 @@ export const App: React.FC = () => {
           <Route element={<AppShell />}>
             <Route path="/" element={<Navigate to="/trade" replace />} />
             <Route path="/trade" element={<TradePage />} />
-            <Route path="/trade1" element={<Trade1Page />} />
             <Route path="/vault" element={<VaultPage />} />
             <Route path="/statistics" element={<StatisticsPage />} />
           </Route>
+          <Route path="/trade1" element={<Trade1Page />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="*" element={<Navigate to="/trade" replace />} />
         </Routes>

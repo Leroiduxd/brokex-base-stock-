@@ -84,7 +84,7 @@ export const AppShell: React.FC = () => {
       <div className="flex min-h-0 flex-1 flex-col">
         <div
           className={cn(
-            'flex h-12 shrink-0 items-center border-b border-[var(--separator)]',
+            'flex h-12 shrink-0 items-center',
             collapsed ? 'justify-center px-2' : 'justify-between px-3',
           )}
         >

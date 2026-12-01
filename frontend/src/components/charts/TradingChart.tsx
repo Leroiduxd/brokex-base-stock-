@@ -306,9 +306,9 @@ export const TradingChart: React.FC<TradingChartProps> = ({ symbol, currentPrice
       {/* Lightweight Charts Canvas fills 100% of remaining height */}
       <div ref={containerRef} className="h-full w-full" />
 
-      {/* Top-Left Overlaid Toolbar: Timeframes + OHLC Legend */}
-      <div className="pointer-events-none absolute left-3 top-2.5 right-3 z-10 flex flex-wrap items-center justify-between gap-2">
-        <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-[6px] bg-[var(--surface-1)]/85 px-2 py-1 backdrop-blur-[8px]">
+      {/* Top-Left Floating Liquid Glass Toolbar: Timeframes + OHLC Legend */}
+      <div className="pointer-events-none absolute left-3 top-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2">
+        <div className="liquid-glass pointer-events-auto flex flex-wrap items-center gap-2 rounded-[10px] px-2.5 py-1">
           <div className="flex items-center gap-0.5">
             {TIMEFRAMES.map((tf) => (
               <button
@@ -316,7 +316,7 @@ export const TradingChart: React.FC<TradingChartProps> = ({ symbol, currentPrice
                 type="button"
                 onClick={() => setTimeframe(tf)}
                 className={cn(
-                  'rounded-[4px] px-1.5 py-0.5 text-[11px] font-medium transition-colors',
+                  'rounded-[6px] px-2 py-0.5 text-[11px] font-medium transition-colors',
                   timeframe === tf
                     ? 'bg-[var(--surface-3)] text-[var(--text-primary)]'
                     : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]',
@@ -327,7 +327,7 @@ export const TradingChart: React.FC<TradingChartProps> = ({ symbol, currentPrice
             ))}
           </div>
 
-          <span className="h-3 w-px bg-[var(--separator)]" />
+          <span className="h-3.5 w-px bg-[var(--separator)]" />
 
           {activeBar && (
             <div className="hidden flex-wrap items-center gap-x-2.5 tabular-nums text-[11px] text-[var(--text-tertiary)] sm:flex">
@@ -379,14 +379,14 @@ export const TradingChart: React.FC<TradingChartProps> = ({ symbol, currentPrice
           )}
         </div>
 
-        {/* Top-Right Overlaid Controls: Fit + Depth Overlay Toggle */}
-        <div className="pointer-events-auto flex items-center gap-1 rounded-[6px] bg-[var(--surface-1)]/85 px-1.5 py-1 backdrop-blur-[8px]">
+        {/* Top-Right Floating Liquid Glass Controls: Fit + Depth Overlay Toggle */}
+        <div className="liquid-glass pointer-events-auto flex items-center gap-1 rounded-[10px] px-1.5 py-1">
           <button
             type="button"
             onClick={() => chartRef.current?.timeScale().fitContent()}
             title="Reset chart zoom"
             aria-label="Reset chart zoom"
-            className="flex h-6 w-6 items-center justify-center rounded-[4px] text-[var(--text-tertiary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]"
+            className="flex h-6 w-6 items-center justify-center rounded-[6px] text-[var(--text-tertiary)] hover:bg-[var(--surface-3)] hover:text-[var(--text-primary)]"
           >
             <Maximize2 className="h-3 w-3" />
           </button>
@@ -395,10 +395,10 @@ export const TradingChart: React.FC<TradingChartProps> = ({ symbol, currentPrice
             type="button"
             onClick={() => setDepthOpen((v) => !v)}
             className={cn(
-              'inline-flex h-6 items-center gap-1 rounded-[4px] px-2 text-[11px] font-medium transition-colors',
+              'inline-flex h-6 items-center gap-1 rounded-[6px] px-2 text-[11px] font-medium transition-colors',
               depthOpen
                 ? 'bg-[var(--surface-3)] text-[var(--text-primary)]'
-                : 'text-[var(--text-tertiary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]',
+                : 'text-[var(--text-tertiary)] hover:bg-[var(--surface-3)] hover:text-[var(--text-primary)]',
             )}
           >
             <Layers className="h-3 w-3" />
@@ -407,9 +407,9 @@ export const TradingChart: React.FC<TradingChartProps> = ({ symbol, currentPrice
         </div>
       </div>
 
-      {/* Compact Right-Edge Depth Overlay (closed by default) */}
+      {/* Compact Right-Edge Liquid Glass Depth Overlay (closed by default) */}
       {depthOpen && (
-        <div className="animate-modal-rise absolute bottom-2 right-2 top-11 z-20 w-[216px] overflow-hidden rounded-[8px] border border-[var(--separator)] bg-[var(--surface-1)]/95 backdrop-blur-[12px]">
+        <div className="liquid-glass animate-modal-rise absolute bottom-3 right-3 top-12 z-20 w-[220px] overflow-hidden rounded-[12px]">
           <PoolDepthRail symbol={symbol} />
         </div>
       )}

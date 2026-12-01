@@ -69,7 +69,7 @@ export const ConfirmSheet: React.FC<ConfirmSheetProps> = ({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[12px]" />
-        <Dialog.Content className="animate-modal-rise fixed bottom-0 left-0 right-0 z-50 rounded-t-[12px] border border-[var(--separator)] bg-[var(--surface-2)] p-4 sm:bottom-auto sm:left-1/2 sm:right-auto sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[12px]">
+        <Dialog.Content className="liquid-glass animate-modal-rise fixed bottom-0 left-0 right-0 z-50 rounded-t-[16px] p-5 sm:bottom-auto sm:left-1/2 sm:right-auto sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[14px]">
           <div className="flex items-start justify-between">
             <div>
               <Dialog.Title className="text-[15px] font-semibold text-[var(--text-primary)]">

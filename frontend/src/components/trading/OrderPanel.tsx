@@ -91,8 +91,8 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[var(--surface-1)]">
-      {/* a. Open | Close text tabs, 36px, sliding 2px accent underline */}
-      <div className="relative grid h-9 shrink-0 grid-cols-2 border-b border-[var(--separator)]">
+      {/* a. Open | Close text tabs, 40px, sliding 2px accent underline */}
+      <div className="relative grid h-10 shrink-0 grid-cols-2 border-b border-[var(--separator)]">
         <div
           className={cn(
             'pointer-events-none absolute bottom-0 left-0 h-[2px] w-1/2 bg-[var(--accent)] transition-transform duration-200',
@@ -126,10 +126,10 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({
         </button>
       </div>
 
-      {/* Main Form Body (12px horizontal padding, internal scroll fallback on <720px) */}
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
-        {/* b. Long | Short segmented control, 32px */}
-        <div className="relative grid h-8 shrink-0 grid-cols-2 rounded-[8px] bg-[var(--surface-2)] p-0.5">
+      {/* Main Form Body (14px horizontal padding, internal scroll fallback on <720px) */}
+      <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-3.5 py-3.5">
+        {/* b. Long | Short segmented control, 34px */}
+        <div className="relative grid h-[34px] shrink-0 grid-cols-2 rounded-[10px] bg-[var(--surface-2)] p-0.5">
           <div
             className={cn(
               'pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-[6px] border transition-transform duration-200',
@@ -221,7 +221,7 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({
             disabled={Boolean(validationError) || submitting}
             onClick={() => setConfirmOpen(true)}
             className={cn(
-              'btn-tactile-primary h-10 w-full rounded-[10px] text-[13px] font-semibold text-[var(--text-inverse)] disabled:cursor-not-allowed disabled:opacity-40',
+              'btn-tactile-primary h-[42px] w-full rounded-[10px] text-[14px] font-semibold text-[var(--text-inverse)] disabled:cursor-not-allowed disabled:opacity-40',
               direction === 'LONG'
                 ? 'bg-[var(--positive)] hover:brightness-105'
                 : 'bg-[var(--negative)] hover:brightness-105',

@@ -40,7 +40,7 @@ export const SlippagePopover: React.FC<SlippagePopoverProps> = ({ slippageBps, o
         <Popover.Content
           align="end"
           sideOffset={8}
-          className="animate-modal-rise z-50 w-[236px] rounded-[12px] border border-[var(--separator)] bg-[var(--surface-2)] p-3"
+          className="liquid-glass animate-modal-rise z-50 w-[236px] rounded-[12px] p-3"
         >
           <div className="mb-2 text-[12px] font-medium text-[var(--text-secondary)]">
             {t('trade.slippage')}

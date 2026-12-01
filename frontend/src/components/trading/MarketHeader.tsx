@@ -40,22 +40,22 @@ export const MarketHeader: React.FC<MarketHeaderProps> = ({ selectedSymbol, onSe
   });
 
   return (
-    <div className="relative flex h-12 shrink-0 items-center border-b border-[var(--separator)] bg-[var(--surface-1)]">
+    <div className="relative flex h-[52px] shrink-0 items-center border-b border-[var(--separator)] bg-[var(--surface-1)]">
       {/* Market Selector */}
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger asChild>
           <button
             type="button"
-            className="flex h-full shrink-0 items-center gap-2 border-r border-[var(--separator)] px-3 transition-colors hover:bg-[var(--surface-2)]"
+            className="flex h-full shrink-0 items-center gap-2.5 border-r border-[var(--separator)] px-3.5 transition-colors hover:bg-[var(--surface-2)]/70"
           >
-            <img src={asset.logoPath} alt={asset.symbol} className="h-5 w-5 rounded-[4px]" />
+            <img src={asset.logoPath} alt={asset.symbol} className="h-6 w-6 rounded-[6px]" />
             <div className="text-left leading-tight">
               <div className="flex items-center gap-1">
-                <span className="text-[13px] font-semibold text-[var(--text-primary)]">
+                <span className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
                   {asset.symbol}
                 </span>
                 {asset.verifiedPool && (
-                  <ShieldCheck className="h-3 w-3 text-[var(--positive)]" />
+                  <ShieldCheck className="h-3.5 w-3.5 text-[var(--positive)]" />
                 )}
               </div>
               <div className="text-[11px] text-[var(--text-tertiary)]">{asset.name}</div>
@@ -67,8 +67,8 @@ export const MarketHeader: React.FC<MarketHeaderProps> = ({ selectedSymbol, onSe
         <Popover.Portal>
           <Popover.Content
             align="start"
-            sideOffset={4}
-            className="animate-modal-rise z-50 w-[340px] max-w-[92vw] rounded-[10px] border border-[var(--separator)] bg-[var(--surface-2)] p-2"
+            sideOffset={6}
+            className="liquid-glass animate-modal-rise z-50 w-[348px] max-w-[92vw] rounded-[12px] p-2.5"
           >
             <div className="relative mb-2">
               <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-tertiary)]" />
@@ -135,12 +135,12 @@ export const MarketHeader: React.FC<MarketHeaderProps> = ({ selectedSymbol, onSe
         </Popover.Portal>
       </Popover.Root>
 
-      {/* Mark Price (16px semibold) + 24h change */}
-      <div className="flex shrink-0 items-baseline gap-2 border-r border-[var(--separator)] px-3">
+      {/* Mark Price (18px semibold) + 24h directional pill (never color alone) */}
+      <div className="flex shrink-0 items-center gap-2 border-r border-[var(--separator)] px-3.5">
         <span
           key={`mark-${selectedSymbol}-${tickSeq}`}
           className={cn(
-            'tabular-nums text-[16px] font-semibold text-[var(--text-primary)]',
+            'tabular-nums text-[18px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]',
             dir === 'up' && 'animate-flash-up',
             dir === 'down' && 'animate-flash-down',
           )}
@@ -149,10 +149,15 @@ export const MarketHeader: React.FC<MarketHeaderProps> = ({ selectedSymbol, onSe
         </span>
         <span
           className={cn(
-            'tabular-nums text-[12px] font-medium',
-            snap.change24hPct >= 0 ? 'text-[var(--positive)]' : 'text-[var(--negative)]',
+            'inline-flex items-center gap-0.5 rounded-[6px] px-1.5 py-0.5 tabular-nums text-[11px] font-semibold',
+            snap.change24hPct >= 0
+              ? 'bg-[var(--positive-bg)] text-[var(--positive)]'
+              : 'bg-[var(--negative-bg)] text-[var(--negative)]',
           )}
         >
+          <span aria-hidden="true" className="text-[9px]">
+            {snap.change24hPct >= 0 ? '▲' : '▼'}
+          </span>
           {formatPct(snap.change24hPct, true)}
         </span>
       </div>

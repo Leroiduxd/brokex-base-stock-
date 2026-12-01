@@ -25,7 +25,7 @@ export const AmountField: React.FC<AmountFieldProps> = ({ value, onChange, avail
       </div>
 
       {/* Max 1 bordered container in Order Panel: this input on focus */}
-      <div className="flex h-9 items-center justify-between gap-2 rounded-[8px] border border-transparent bg-[var(--surface-2)] px-2.5 transition-colors focus-within:border-[var(--accent)]">
+      <div className="flex h-10 items-center justify-between gap-2 rounded-[10px] border border-transparent bg-[var(--surface-2)] px-3 transition-colors focus-within:border-[var(--accent)]">
         <input
           id="collateral-input"
           aria-label={t('trade.collateral')}
@@ -35,7 +35,7 @@ export const AmountField: React.FC<AmountFieldProps> = ({ value, onChange, avail
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="0"
-          className="w-full min-w-0 bg-transparent text-[15px] font-semibold text-[var(--text-primary)] tabular-nums focus:outline-none"
+          className="w-full min-w-0 bg-transparent text-[16px] font-semibold tracking-[-0.01em] text-[var(--text-primary)] tabular-nums focus:outline-none"
         />
 
         <div className="flex shrink-0 items-center gap-1">

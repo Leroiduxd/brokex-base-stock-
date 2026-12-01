@@ -1,0 +1,214 @@
+import React, { useMemo, useState } from 'react';
+import { useMockProtocol } from '@/services/providers/mock/mockStore';
+import { formatCompactUsd, formatUsd } from '@/lib/math';
+import type { MarketSymbol } from '@/types/protocol';
+import { cn } from '@/lib/cn';
+
+interface PoolDepthRailProps {
+  symbol: MarketSymbol;
+}
+
+export const PoolDepthRail: React.FC<PoolDepthRailProps> = ({ symbol }) => {
+  const { state, tickSeq } = useMockProtocol();
+  const [tab, setTab] = useState<'DEPTH' | 'SWAPS'>('DEPTH');
+
+  const snap = state.snapshots[symbol];
+  const price = snap.price;
+
+  // Deterministic simulated Aerodrome CL liquidity bands around current Mark Price
+  const { asks, bids, maxCum, spreadBps } = useMemo(() => {
+    const step = Math.max(0.05, Number((price * 0.0014).toFixed(2)));
+    const baseDepth = snap.poolLiquidityUsdc * 0.032;
+
+    const askRows = [];
+    const bidRows = [];
+    let askCum = 0;
+    let bidCum = 0;
+
+    for (let i = 1; i <= 7; i++) {
+      const wobbleA = 0.72 + ((Math.sin(tickSeq * 0.7 + i * 1.9 + price) + 1) / 2) * 0.65;
+      const wobbleB = 0.72 + ((Math.cos(tickSeq * 0.6 + i * 2.3 + price) + 1) / 2) * 0.65;
+      const askSize = Math.round(baseDepth * (0.45 + i * 0.22) * wobbleA);
+      const bidSize = Math.round(baseDepth * (0.45 + i * 0.22) * wobbleB);
+      askCum += askSize;
+      bidCum += bidSize;
+      askRows.push({
+        price: Number((price + step * i).toFixed(2)),
+        sizeUsdc: askSize,
+        cumUsdc: askCum,
+      });
+      bidRows.push({
+        price: Number(Math.max(0.5, price - step * i).toFixed(2)),
+        sizeUsdc: bidSize,
+        cumUsdc: bidCum,
+      });
+    }
+
+    const bestAsk = askRows[0].price;
+    const bestBid = bidRows[0].price;
+    const spread = price > 0 ? ((bestAsk - bestBid) / price) * 10_000 : 10;
+
+    return {
+      asks: askRows.reverse(),
+      bids: bidRows,
+      maxCum: Math.max(askCum, bidCum, 1),
+      spreadBps: spread,
+    };
+  }, [price, snap.poolLiquidityUsdc, tickSeq]);
+
+  // Simulated recent Aerodrome CL pool swaps tape
+  const recentSwaps = useMemo(() => {
+    const rows = [];
+    const now = Date.now();
+    for (let i = 0; i < 14; i++) {
+      const idx = tickSeq + 14 - i;
+      const isBuy = Math.sin(idx * 2.13 + price) >= -0.08;
+      const offset = Math.sin(idx * 1.17) * price * 0.0018;
+      const px = Number(Math.max(0.5, price + offset).toFixed(2));
+      const size = Math.round(1_800 + ((Math.cos(idx * 3.1) + 1) / 2) * 28_500);
+      const ts = new Date(now - i * 2_400);
+      rows.push({
+        id: `${symbol}-${idx}-${i}`,
+        side: isBuy ? ('BUY' as const) : ('SELL' as const),
+        price: px,
+        sizeUsdc: size,
+        time: ts.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      });
+    }
+    return rows;
+  }, [symbol, price, tickSeq]);
+
+  return (
+    <div className="terminal-panel flex h-full flex-col overflow-hidden">
+      {/* Segmented Header */}
+      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-2.5 py-2">
+        <div className="relative grid w-full grid-cols-2 rounded-md bg-[var(--bg-subtle)] p-0.5">
+          <div
+            className={cn(
+              'pointer-events-none absolute inset-y-0.5 w-[calc(50%-2px)] rounded-[6px] bg-[var(--bg-hover)] transition-transform duration-150 ease-out',
+              tab === 'DEPTH' ? 'translate-x-0.5' : 'translate-x-[calc(100%+2px)]',
+            )}
+          />
+          <button
+            type="button"
+            onClick={() => setTab('DEPTH')}
+            className={cn(
+              'relative z-10 py-1 text-[11px] font-semibold transition-colors',
+              tab === 'DEPTH' ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]',
+            )}
+          >
+            CL Depth
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('SWAPS')}
+            className={cn(
+              'relative z-10 py-1 text-[11px] font-semibold transition-colors',
+              tab === 'SWAPS' ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]',
+            )}
+          >
+            Pool Swaps
+          </button>
+        </div>
+      </div>
+
+      {tab === 'DEPTH' ? (
+        <div className="flex flex-1 flex-col justify-between p-2.5">
+          {/* Column headers */}
+          <div className="mb-1 flex items-center justify-between px-1 text-[10px] font-medium text-[var(--text-muted)]">
+            <span>Price (USDC)</span>
+            <span>Depth</span>
+          </div>
+
+          {/* Ask Liquidity Bands */}
+          <div className="space-y-0.5">
+            {asks.map((row) => (
+              <div
+                key={`ask-${row.price}`}
+                className="relative flex items-center justify-between overflow-hidden rounded px-1.5 py-[3px] font-mono-num text-[11px]"
+              >
+                <div
+                  className="pointer-events-none absolute inset-y-0 right-0 bg-[var(--negative)]/10 transition-all duration-300"
+                  style={{ width: `${(row.cumUsdc / maxCum) * 100}%` }}
+                />
+                <span className="relative z-10 font-medium text-[var(--negative)]">
+                  {formatUsd(row.price)}
+                </span>
+                <span className="relative z-10 text-[var(--text-secondary)]">
+                  {formatCompactUsd(row.sizeUsdc)}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {/* Mid-Price Spread Divider */}
+          <div className="my-1.5 flex items-center justify-between rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1.5">
+            <span className="font-mono-num text-xs font-bold text-[var(--text-primary)]">
+              {formatUsd(price)}
+            </span>
+            <span className="font-mono-num text-[10px] text-[var(--text-muted)]">
+              Spread {spreadBps.toFixed(1)} bps
+            </span>
+          </div>
+
+          {/* Bid Liquidity Bands */}
+          <div className="space-y-0.5">
+            {bids.map((row) => (
+              <div
+                key={`bid-${row.price}`}
+                className="relative flex items-center justify-between overflow-hidden rounded px-1.5 py-[3px] font-mono-num text-[11px]"
+              >
+                <div
+                  className="pointer-events-none absolute inset-y-0 right-0 bg-[var(--positive)]/10 transition-all duration-300"
+                  style={{ width: `${(row.cumUsdc / maxCum) * 100}%` }}
+                />
+                <span className="relative z-10 font-medium text-[var(--positive)]">
+                  {formatUsd(row.price)}
+                </span>
+                <span className="relative z-10 text-[var(--text-secondary)]">
+                  {formatCompactUsd(row.sizeUsdc)}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-2 border-t border-[var(--border-subtle)] pt-1.5 text-center text-[10px] text-[var(--text-muted)]">
+            Simulated Aerodrome CL Depth
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-1 flex-col overflow-hidden p-2.5">
+          <div className="mb-1 grid grid-cols-3 px-1 text-[10px] font-medium text-[var(--text-muted)]">
+            <span>Price</span>
+            <span className="text-right">Size</span>
+            <span className="text-right">Time</span>
+          </div>
+          <div className="flex-1 space-y-0.5 overflow-y-auto">
+            {recentSwaps.map((s) => (
+              <div
+                key={s.id}
+                className="grid grid-cols-3 items-center rounded px-1 py-1 font-mono-num text-[11px] hover:bg-[var(--bg-canvas)] transition-colors"
+              >
+                <span
+                  className={cn(
+                    'font-medium',
+                    s.side === 'BUY' ? 'text-[var(--positive)]' : 'text-[var(--negative)]',
+                  )}
+                >
+                  {formatUsd(s.price)}
+                </span>
+                <span className="text-right text-[var(--text-primary)]">
+                  {formatCompactUsd(s.sizeUsdc)}
+                </span>
+                <span className="text-right text-[10px] text-[var(--text-muted)]">{s.time}</span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-2 border-t border-[var(--border-subtle)] pt-1.5 text-center text-[10px] text-[var(--text-muted)]">
+            Simulated DEX Swaps
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

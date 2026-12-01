@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*secret*
+*secrets*
+credentials.json
+
+# Build & cache artifacts
+frontend/dist/
+cache/
+broadcast/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

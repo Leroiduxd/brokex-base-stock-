@@ -1,0 +1,38 @@
+Compiling 1 files with Solc 0.8.24
+Solc 0.8.24 finished in 3.46s
+Compiler run successful!
+
+Ran 4 tests for security/BrokexAdversarialRouter.t.sol:BrokexAdversarialRouterTest
+[PASS] test_Attack_Router_DoubleExecutionAndCancelledReuse() (gas: 655021)
+[PASS] test_Attack_Router_EscrowTheftBlocked() (gas: 540949)
+[PASS] test_Attack_Router_MaliciousKeeperCannotBypassBounds() (gas: 951214)
+[PASS] test_Attack_Router_StaleEpochCannotCloseNewPosition() (gas: 728610)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 6.04ms (5.24ms CPU time)
+
+Ran 8 tests for security/BrokexAdversarialManagers.t.sol:BrokexAdversarialManagersTest
+[PASS] test_Attack_CallbackSpoofing_LongAndShort() (gas: 27914)
+[PASS] test_Attack_CrossContract_AtomicLongShortRoundTrip() (gas: 1481620)
+[PASS] test_Attack_Long_DoubleLiquidationBlocked() (gas: 591408)
+[PASS] test_Attack_Registry_AccessControlAndOwnershipHijack() (gas: 63980)
+[PASS] test_Attack_ShortRecall_CannotGriefWithoutRealPendingClose() (gas: 715729)
+[PASS] test_Attack_Short_ClaimRevenueProtectsPrincipal() (gas: 789324)
+[PASS] test_Attack_Short_PartialCloseCannotDrainBackstop() (gas: 1038195)
+[PASS] test_Attack_UnauthorizedDirectManagerAndVaultCalls() (gas: 213846)
+Suite result: ok. 8 passed; 0 failed; 0 skipped; finished in 56.01ms (5.90ms CPU time)
+
+Ran 6 tests for security/BrokexAdversarialVault.t.sol:BrokexAdversarialVaultTest
+[PASS] test_Attack_Vault_AtomicFlashDepositTradeRedeem() (gas: 1155770)
+[PASS] test_Attack_Vault_BorrowCannotTouchFifoReserve() (gas: 354185)
+[PASS] test_Attack_Vault_FifoDoubleWithdrawAndInstantBypass() (gas: 284684)
+[PASS] test_Attack_Vault_FifoDustGriefingBounded() (gas: 4946975)
+[PASS] test_Attack_Vault_FirstDepositorInflationAndDonation() (gas: 7410238)
+[PASS] test_Attack_Vault_RoundingArbitrageLoop() (gas: 17247696)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 1.77s (58.64ms CPU time)
+
+Ran 3 tests for security/BrokexAdversarialInvariants.t.sol:BrokexAdversarialInvariantsTest
+[PASS] invariant_PhysicalShareConservationUnderAttack() (runs: 64, calls: 2048, reverts: 0)
+[PASS] invariant_ShortPrincipalNeverTouchedUnderAttack() (runs: 64, calls: 2048, reverts: 0)
+[PASS] invariant_ZeroUnexpectedExploitSuccess() (runs: 64, calls: 2048, reverts: 0)
+Suite result: ok. 3 passed; 0 failed; 0 skipped; finished in 1.85s (5.43s CPU time)
+
+Ran 4 test suites in 1.85s (3.67s CPU time): 21 tests passed, 0 failed, 0 skipped (21 total tests)

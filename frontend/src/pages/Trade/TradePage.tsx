@@ -22,7 +22,7 @@ export const TradePage: React.FC = () => {
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [mobileSheetDir, setMobileSheetDir] = useState<'LONG' | 'SHORT' | null>(null);
 
-  // Draggable splitter between Chart and Positions (min 160px, max 40dvh, default ~28dvh)
+  // Draggable splitter between Chart and Positions (min 36px tab-bar only, max 40dvh)
   const [positionsHeightPx, setPositionsHeightPx] = useState<number | null>(null);
   const leftColRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
@@ -31,8 +31,9 @@ export const TradePage: React.FC = () => {
     if (!draggingRef.current || !leftColRef.current) return;
     const rect = leftColRef.current.getBoundingClientRect();
     const maxPx = Math.round(window.innerHeight * 0.4);
-    const minPx = 160;
-    const nextHeight = Math.min(maxPx, Math.max(minPx, rect.bottom - e.clientY));
+    const minPx = 36;
+    const rawHeight = rect.bottom - e.clientY - 36; // account for 36px TickerBar below
+    const nextHeight = rawHeight <= 48 ? minPx : Math.min(maxPx, Math.max(minPx, rawHeight));
     setPositionsHeightPx(nextHeight);
   }, []);
 
@@ -94,7 +95,7 @@ export const TradePage: React.FC = () => {
           </div>
 
           <div
-            className="min-h-[240px] shrink-0 border-t border-[var(--separator)] min-[1100px]:min-h-[160px] min-[1100px]:border-t-0"
+            className="min-h-[240px] shrink-0 border-t border-[var(--separator)] min-[1100px]:min-h-[36px] min-[1100px]:overflow-hidden min-[1100px]:border-t-0"
             style={{
               height: positionsHeightPx !== null ? `${positionsHeightPx}px` : undefined,
             }}

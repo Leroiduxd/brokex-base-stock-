@@ -10,9 +10,6 @@ import {
   Landmark,
   LogOut,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-  RotateCcw,
   Settings,
   Wallet,
   X,
@@ -39,13 +36,12 @@ export const AppShell: React.FC = () => {
     tickSeq,
     lastTickDir,
     toggleWalletConnection,
-    resetDemo,
     wrongNetworkSim,
     toggleWrongNetworkSim,
   } = useMockProtocol();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarHovered, setSidebarHovered] = useState(false);
   const [walletMenuOpen, setWalletMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -84,7 +80,7 @@ export const AppShell: React.FC = () => {
 
   const renderSidebarContent = (collapsed: boolean, isMobileDrawer = false) => (
     <div className="flex h-full flex-col justify-between bg-[var(--surface-1)]">
-      {/* Top: Brand + Collapse Toggle */}
+      {/* Top: Brand (switches from mark to unfolded wordmark on hover) */}
       <div className="flex min-h-0 flex-1 flex-col">
         <div
           className={cn(
@@ -104,18 +100,6 @@ export const AppShell: React.FC = () => {
             )}
           </NavLink>
 
-          {!isMobileDrawer && !collapsed && (
-            <button
-              type="button"
-              onClick={() => setSidebarCollapsed(true)}
-              aria-label="Collapse sidebar"
-              title="Collapse sidebar"
-              className="flex h-7 w-7 items-center justify-center rounded-[6px] text-[var(--text-tertiary)] transition-colors duration-200 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]"
-            >
-              <PanelLeftClose className="h-4 w-4" />
-            </button>
-          )}
-
           {isMobileDrawer && (
             <button
               type="button"
@@ -127,21 +111,6 @@ export const AppShell: React.FC = () => {
             </button>
           )}
         </div>
-
-        {/* Expand button when collapsed on desktop */}
-        {!isMobileDrawer && collapsed && (
-          <div className="flex justify-center pt-2">
-            <button
-              type="button"
-              onClick={() => setSidebarCollapsed(false)}
-              aria-label="Expand sidebar"
-              title="Expand sidebar"
-              className="flex h-7 w-7 items-center justify-center rounded-[6px] text-[var(--text-tertiary)] transition-colors duration-200 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]"
-            >
-              <PanelLeftOpen className="h-4 w-4" />
-            </button>
-          </div>
-        )}
 
         {/* Primary Navigation */}
         <div className="mt-2 min-h-0 flex-1 overflow-y-auto px-2">
@@ -254,105 +223,84 @@ export const AppShell: React.FC = () => {
         </div>
       </div>
 
-      {/* Bottom of Sidebar: Compact, tokenized controls (no top bar) */}
+      {/* Bottom of Sidebar: Compact, tokenized controls (no demo mentions) */}
       <div className="shrink-0 border-t border-[var(--separator)] p-2">
         {!collapsed ? (
           <div className="space-y-1.5">
-            {/* Row 1: DEMO MODE pill (only animated element) + Reset Demo + Settings Popover (EN/FR) */}
-            <div className="flex items-center justify-between gap-1">
-              <div
-                title={t('app.demoBanner')}
-                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--surface-2)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)]"
+            {/* Row 1: Base Network Indicator + Settings Popover (EN/FR) */}
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={toggleWrongNetworkSim}
+                title={
+                  wrongNetworkSim
+                    ? 'Wrong Network — click to switch back to Base'
+                    : 'Connected to Base (8453)'
+                }
+                className={cn(
+                  'flex h-8 flex-1 items-center justify-between rounded-[6px] px-2.5 text-[12px] transition-colors',
+                  wrongNetworkSim
+                    ? 'bg-[var(--warning-bg)] text-[var(--warning)]'
+                    : 'bg-[var(--surface-2)] text-[var(--text-primary)] hover:bg-[var(--surface-3)]',
+                )}
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)] animate-demo-dot" />
-                <span>{t('app.demoMode')}</span>
-              </div>
+                <span className="flex items-center gap-2">
+                  <img src="/assets/protocols/base.svg" alt="Base" className="h-3.5 w-3.5 rounded-[3px]" />
+                  <span className="font-medium">
+                    {wrongNetworkSim ? 'Wrong Network' : t('app.networkBase')}
+                  </span>
+                </span>
+                <span className="flex items-center gap-1.5 tabular-nums text-[11px]">
+                  <span
+                    className={cn(
+                      'h-1.5 w-1.5 rounded-full',
+                      wrongNetworkSim ? 'bg-[var(--warning)]' : 'bg-[var(--positive)]',
+                    )}
+                  />
+                  {wrongNetworkSim ? '1' : '8453'}
+                </span>
+              </button>
 
-              <div className="flex items-center gap-0.5">
-                <button
-                  type="button"
-                  onClick={resetDemo}
-                  title={t('app.resetDemo')}
-                  aria-label={t('app.resetDemo')}
-                  className="flex h-7 w-7 items-center justify-center rounded-[6px] text-[var(--text-tertiary)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                </button>
-
-                <Popover.Root>
-                  <Popover.Trigger asChild>
+              <Popover.Root>
+                <Popover.Trigger asChild>
+                  <button
+                    type="button"
+                    title={t('nav.language')}
+                    aria-label={t('nav.language')}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[var(--surface-2)] text-[var(--text-tertiary)] transition-colors hover:bg-[var(--surface-3)] hover:text-[var(--text-primary)]"
+                  >
+                    <Settings className="h-3.5 w-3.5" />
+                  </button>
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Content
+                    side="right"
+                    align="end"
+                    sideOffset={8}
+                    className="animate-modal-rise z-50 w-[180px] rounded-[10px] border border-[var(--separator)] bg-[var(--surface-2)] p-2"
+                  >
+                    <div className="mb-1.5 text-[11px] font-medium text-[var(--text-tertiary)]">
+                      {t('nav.language')}
+                    </div>
                     <button
                       type="button"
-                      title={t('nav.language')}
-                      aria-label={t('nav.language')}
-                      className="flex h-7 w-7 items-center justify-center rounded-[6px] text-[var(--text-tertiary)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]"
+                      onClick={toggleLanguage}
+                      className="flex w-full items-center justify-between rounded-[6px] bg-[var(--surface-1)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--text-primary)] hover:bg-[var(--surface-3)]"
                     >
-                      <Settings className="h-3.5 w-3.5" />
+                      <span className="flex items-center gap-1.5">
+                        <Globe className="h-3.5 w-3.5 text-[var(--text-tertiary)]" />
+                        <span>{i18n.language === 'en' ? 'English' : 'Français'}</span>
+                      </span>
+                      <span className="text-[11px] text-[var(--accent)]">
+                        {i18n.language.toUpperCase()}
+                      </span>
                     </button>
-                  </Popover.Trigger>
-                  <Popover.Portal>
-                    <Popover.Content
-                      side="right"
-                      align="end"
-                      sideOffset={8}
-                      className="animate-modal-rise z-50 w-[180px] rounded-[10px] border border-[var(--separator)] bg-[var(--surface-2)] p-2"
-                    >
-                      <div className="mb-1.5 text-[11px] font-medium text-[var(--text-tertiary)]">
-                        {t('nav.language')}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={toggleLanguage}
-                        className="flex w-full items-center justify-between rounded-[6px] bg-[var(--surface-1)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--text-primary)] hover:bg-[var(--surface-3)]"
-                      >
-                        <span className="flex items-center gap-1.5">
-                          <Globe className="h-3.5 w-3.5 text-[var(--text-tertiary)]" />
-                          <span>{i18n.language === 'en' ? 'English' : 'Français'}</span>
-                        </span>
-                        <span className="text-[11px] text-[var(--accent)]">
-                          {i18n.language.toUpperCase()}
-                        </span>
-                      </button>
-                    </Popover.Content>
-                  </Popover.Portal>
-                </Popover.Root>
-              </div>
+                  </Popover.Content>
+                </Popover.Portal>
+              </Popover.Root>
             </div>
 
-            {/* Row 2: Base Network Indicator (clickable wrong-network simulation toggle) */}
-            <button
-              type="button"
-              onClick={toggleWrongNetworkSim}
-              title={
-                wrongNetworkSim
-                  ? 'Simulated Wrong Network active — click to switch back to Base'
-                  : 'Connected to Base (8453) — click to simulate Wrong Network'
-              }
-              className={cn(
-                'flex h-8 w-full items-center justify-between rounded-[6px] px-2.5 text-[12px] transition-colors',
-                wrongNetworkSim
-                  ? 'bg-[var(--warning-bg)] text-[var(--warning)]'
-                  : 'bg-[var(--surface-2)] text-[var(--text-primary)] hover:bg-[var(--surface-3)]',
-              )}
-            >
-              <span className="flex items-center gap-2">
-                <img src="/assets/protocols/base.svg" alt="Base" className="h-3.5 w-3.5 rounded-[3px]" />
-                <span className="font-medium">
-                  {wrongNetworkSim ? 'Wrong Network' : t('app.networkBase')}
-                </span>
-              </span>
-              <span className="flex items-center gap-1.5 tabular-nums text-[11px]">
-                <span
-                  className={cn(
-                    'h-1.5 w-1.5 rounded-full',
-                    wrongNetworkSim ? 'bg-[var(--warning)]' : 'bg-[var(--positive)]',
-                  )}
-                />
-                {wrongNetworkSim ? '1' : '8453'}
-              </span>
-            </button>
-
-            {/* Row 3: Wallet Pill with Dropdown */}
+            {/* Row 2: Wallet Pill with Dropdown */}
             {state.walletConnected ? (
               <Popover.Root open={walletMenuOpen} onOpenChange={setWalletMenuOpen}>
                 <Popover.Trigger asChild>
@@ -375,15 +323,13 @@ export const AppShell: React.FC = () => {
                     sideOffset={8}
                     className="animate-modal-rise z-50 w-[232px] rounded-[10px] border border-[var(--separator)] bg-[var(--surface-2)] p-3"
                   >
-                    <div className="text-[11px] text-[var(--text-tertiary)]">
-                      {t('app.walletConnected')}
-                    </div>
+                    <div className="text-[11px] text-[var(--text-tertiary)]">Connected Wallet</div>
                     <div className="mt-1 flex items-center justify-between">
                       <span className="font-mono-addr text-[12px] font-medium text-[var(--text-primary)]">
                         {state.walletAddress}
                       </span>
                       <span className="rounded-[6px] bg-[var(--surface-3)] px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)]">
-                        {t('app.simulatedBadge')}
+                        Base
                       </span>
                     </div>
                     <div className="mt-2.5 flex items-baseline justify-between border-t border-[var(--separator)] pt-2.5">
@@ -421,13 +367,6 @@ export const AppShell: React.FC = () => {
           </div>
         ) : (
           <div className="flex flex-col items-center gap-1.5">
-            <div
-              title={t('app.demoMode')}
-              className="flex h-6 w-6 items-center justify-center rounded-[6px] bg-[var(--surface-2)]"
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)] animate-demo-dot" />
-            </div>
-
             <button
               type="button"
               onClick={toggleWrongNetworkSim}
@@ -461,15 +400,20 @@ export const AppShell: React.FC = () => {
 
   return (
     <div className="flex h-[100dvh] w-full overflow-hidden bg-[var(--bg-canvas)]">
-      {/* Persistent Desktop Left Sidebar: 208px expanded, 56px collapsed, 1px right hairline, no radius */}
+      {/* Static 56px spacer so layout/chart never jump when sidebar unfolds on hover */}
+      <div className="hidden w-[56px] shrink-0 lg:block" aria-hidden="true" />
+
+      {/* Persistent Desktop Left Sidebar: 56px default, unfolds to 208px on hover */}
       <aside
+        onMouseEnter={() => setSidebarHovered(true)}
+        onMouseLeave={() => setSidebarHovered(false)}
         className={cn(
-          'hidden h-full shrink-0 border-r border-[var(--separator)] bg-[var(--surface-1)] transition-[width] duration-200 lg:block',
-          sidebarCollapsed ? 'w-[56px]' : 'w-[208px]',
+          'fixed inset-y-0 left-0 z-40 hidden h-full border-r border-[var(--separator)] bg-[var(--surface-1)] transition-[width] duration-200 lg:block',
+          sidebarHovered ? 'w-[208px]' : 'w-[56px]',
         )}
         style={{ transitionTimingFunction: 'var(--ease-apple)' }}
       >
-        {renderSidebarContent(sidebarCollapsed, false)}
+        {renderSidebarContent(!sidebarHovered, false)}
       </aside>
 
       {/* Mobile Navigation Drawer */}

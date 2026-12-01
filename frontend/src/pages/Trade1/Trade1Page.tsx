@@ -201,9 +201,9 @@ export const Trade1Page: React.FC = () => {
   }, [candles, chartMode]);
 
   return (
-    <div className="flex min-h-screen w-full bg-[#191A1A] text-[#ECECEC]">
-      {/* Left Icon Rail (exact Perplexity 52px rail) */}
-      <aside className="sticky top-0 hidden h-screen w-[52px] shrink-0 flex-col items-center justify-between border-r border-white/[0.06] bg-[#191A1A] py-3 sm:flex">
+    <div className="flex min-h-screen w-full bg-[#15171B] text-[#ECEEF2]">
+      {/* Left Icon Rail (exact Perplexity 52px rail, #15171B) */}
+      <aside className="sticky top-0 hidden h-screen w-[52px] shrink-0 flex-col items-center justify-between border-r border-white/[0.06] bg-[#15171B] py-3 sm:flex">
         <div className="flex flex-col items-center gap-4">
           {/* Perplexity-style Prism Mark */}
           <div className="flex h-8 w-8 items-center justify-center text-[#ECECEC]">
@@ -295,35 +295,35 @@ export const Trade1Page: React.FC = () => {
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-20 flex h-12 items-center justify-between gap-4 border-b border-white/[0.06] bg-[#191A1A]/95 px-4 backdrop-blur-[10px] sm:px-6">
-          <div className="flex items-center gap-1.5 text-[12px] text-[#9B9F9F]">
+        {/* Top Bar (#15171B) */}
+        <header className="sticky top-0 z-20 flex h-12 items-center justify-between gap-4 border-b border-white/[0.06] bg-[#15171B]/95 px-4 backdrop-blur-[10px] sm:px-6">
+          <div className="flex items-center gap-1.5 text-[12px] text-[#8E939E]">
             <span>Perplexity Finance</span>
-            <ChevronRight className="h-3.5 w-3.5 text-[#767A7A]" />
-            <span className="font-medium text-[#ECECEC]">AAPL</span>
+            <ChevronRight className="h-3.5 w-3.5 text-[#686D78]" />
+            <span className="font-medium text-[#ECEEF2]">AAPL</span>
           </div>
 
           <div className="relative hidden w-full max-w-[360px] md:block">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#767A7A]" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#767B86]" />
             <input
               type="text"
               placeholder="Rechercher des actions, des cryptos, et ..."
-              className="h-8 w-full rounded-full border border-white/[0.08] bg-[#202222] pl-8.5 pr-3 text-[12px] text-[#ECECEC] placeholder:text-[#767A7A] focus:border-white/25 focus:outline-none"
+              className="h-8 w-full rounded-full border border-white/[0.08] bg-[#1F2125] pl-8.5 pr-3 text-[12px] text-[#ECEEF2] placeholder:text-[#767B86] focus:border-white/25 focus:outline-none"
             />
           </div>
 
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-white/[0.08] bg-[#202222] px-3 text-[12px] font-medium text-[#ECECEC] hover:bg-[#2A2D2D]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-white/[0.08] bg-[#1B1D21] px-3 text-[12px] font-medium text-[#ECEEF2] hover:bg-[#232529]"
             >
-              <Share2 className="h-3.5 w-3.5 text-[#9B9F9F]" />
+              <Share2 className="h-3.5 w-3.5 text-[#8E939E]" />
               <span>Partager</span>
             </button>
             <button
               type="button"
               aria-label="Menu"
-              className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-white/[0.08] bg-[#202222] text-[#9B9F9F] hover:bg-[#2A2D2D] hover:text-[#ECECEC]"
+              className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-white/[0.08] bg-[#1B1D21] text-[#8E939E] hover:bg-[#232529] hover:text-[#ECEEF2]"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -398,7 +398,7 @@ export const Trade1Page: React.FC = () => {
           <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_316px]">
             {/* Left Column: Chart Card + Prompt Box */}
             <div className="space-y-4">
-              <div className="overflow-hidden rounded-[12px] border border-white/[0.08] bg-[#202222]">
+              <div className="overflow-hidden rounded-[12px] border border-white/[0.07] bg-[#1B1D21]">
                 {/* Dual Price Header */}
                 <div className="grid grid-cols-1 divide-y divide-white/[0.06] border-b border-white/[0.06] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
                   <div className="px-4 py-3">
@@ -521,9 +521,9 @@ export const Trade1Page: React.FC = () => {
                   </span>
                 </div>
 
-                {/* Dot-Matrix Chart Canvas */}
+                {/* Dot-Matrix Chart Canvas (#1E1F22) */}
                 <div
-                  className="relative h-[270px] w-full"
+                  className="relative h-[270px] w-full bg-[#1E1F22]"
                   style={{
                     backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px)',
                     backgroundSize: '12px 12px',
@@ -584,8 +584,8 @@ export const Trade1Page: React.FC = () => {
                 </div>
               </div>
 
-              {/* Bottom Perplexity Prompt Bar */}
-              <div className="rounded-[14px] border border-white/[0.08] bg-[#202222] p-3">
+              {/* Bottom Perplexity Prompt Bar (#1F2125) */}
+              <div className="rounded-[14px] border border-white/[0.07] bg-[#1F2125] p-3">
                 <input
                   type="text"
                   value={promptText}
@@ -647,8 +647,8 @@ export const Trade1Page: React.FC = () => {
 
             {/* Right Column: Company Profile + Consensus des analystes */}
             <div className="space-y-4">
-              {/* Company Profile Card */}
-              <div className="rounded-[12px] border border-white/[0.08] bg-[#202222] p-4 text-[12px]">
+              {/* Company Profile Card (#1B1D21) */}
+              <div className="rounded-[12px] border border-white/[0.07] bg-[#1B1D21] p-4 text-[12px]">
                 <div className="divide-y divide-white/[0.06]">
                   <div className="flex items-center justify-between py-2 first:pt-0">
                     <span className="text-[#9B9F9F]">Symbole</span>
@@ -701,8 +701,8 @@ export const Trade1Page: React.FC = () => {
                 </div>
               </div>
 
-              {/* Consensus des analystes Card */}
-              <div className="rounded-[12px] border border-white/[0.08] bg-[#202222] p-4 text-[12px]">
+              {/* Consensus des analystes Card (#1B1D21) */}
+              <div className="rounded-[12px] border border-white/[0.07] bg-[#1B1D21] p-4 text-[12px]">
                 <div className="flex items-center justify-between">
                   <span className="text-[13px] font-medium text-[#ECECEC]">
                     Consensus des analystes

@@ -38,7 +38,7 @@ contract CallbackSpooferAttacker {
     }
 
     function tryDirectShortBackstop(address asset, uint128 shares, uint256 deficit) external {
-        lm.requestShortBackstop(asset, address(this), shares, deficit);
+        lm.requestShortBackstop(asset, shares, deficit);
     }
 
     function tryDirectCoverShortDeficit(uint256 deficit) external {

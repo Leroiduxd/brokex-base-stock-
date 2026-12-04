@@ -585,7 +585,7 @@ contract LongManager is IUniswapV3SwapCallback, ReentrancyGuard {
 
     /// @notice Verifies a short deficit request from ShortManager and relays it to BrokexVault.
     ///         ShortManager never interacts with BrokexVault directly.
-    function requestShortBackstop(address asset, address, uint128 sharesClosed, uint256 deficitUsdc)
+    function requestShortBackstop(address asset, uint128 sharesClosed, uint256 deficitUsdc)
         external
         onlyShortManager
         returns (uint256 coveredUsdc)

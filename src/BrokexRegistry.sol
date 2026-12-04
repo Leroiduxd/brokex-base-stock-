@@ -138,12 +138,10 @@ contract BrokexRegistry is Ownable2Step {
         emit MarketUpdated(asset, cfg.pool, active, shortEnabled);
     }
 
-    /// @notice Independently configures Chainlink and TWAP protections for a registered asset.
+    /// @notice Configures Aerodrome TWAP window and optional Chainlink consistency check for a registered asset.
     function setAssetOracleConfig(
         address asset,
         address chainlinkFeed,
-        bool chainlinkEnabled,
-        bool twapEnabled,
         uint32 chainlinkMaxAge,
         uint16 maxDeviationBps,
         uint32 twapWindowSeconds
@@ -151,13 +149,9 @@ contract BrokexRegistry is Ownable2Step {
         if (!isAssetRegistered[asset]) revert BrokexTypes.AssetNotRegistered();
         BrokexTypes.AssetConfig storage cfg = _assets[asset];
 
-        _validateOracleParams(
-            chainlinkFeed, chainlinkEnabled, twapEnabled, chainlinkMaxAge, maxDeviationBps, twapWindowSeconds
-        );
+        _validateOracleParams(chainlinkFeed, chainlinkMaxAge, maxDeviationBps, twapWindowSeconds);
 
         cfg.chainlinkFeed = chainlinkFeed;
-        cfg.chainlinkEnabled = chainlinkEnabled;
-        cfg.twapEnabled = twapEnabled;
         cfg.chainlinkMaxAge = chainlinkMaxAge;
         cfg.maxDeviationBps = maxDeviationBps;
         cfg.twapWindowSeconds = twapWindowSeconds;
@@ -368,8 +362,6 @@ contract BrokexRegistry is Ownable2Step {
 
         _validateOracleParams(
             cfg.chainlinkFeed,
-            cfg.chainlinkEnabled,
-            cfg.twapEnabled,
             cfg.chainlinkMaxAge,
             cfg.maxDeviationBps,
             cfg.twapWindowSeconds
@@ -397,18 +389,13 @@ contract BrokexRegistry is Ownable2Step {
 
     function _validateOracleParams(
         address chainlinkFeed,
-        bool chainlinkEnabled,
-        bool twapEnabled,
         uint32 chainlinkMaxAge,
         uint16 maxDeviationBps,
         uint32 twapWindowSeconds
     ) internal pure {
-        if (chainlinkEnabled) {
-            if (chainlinkFeed == address(0)) revert BrokexTypes.ZeroAddress();
+        if (twapWindowSeconds < 60 || twapWindowSeconds > 3600) revert BrokexTypes.InvalidParameter();
+        if (chainlinkFeed != address(0)) {
             if (chainlinkMaxAge < 60 || chainlinkMaxAge > 7 days) revert BrokexTypes.InvalidParameter();
-        }
-        if (twapEnabled) {
-            if (twapWindowSeconds < 60 || twapWindowSeconds > 3600) revert BrokexTypes.InvalidParameter();
         }
         if (maxDeviationBps < 10 || maxDeviationBps > 5000) revert BrokexTypes.InvalidParameter();
     }

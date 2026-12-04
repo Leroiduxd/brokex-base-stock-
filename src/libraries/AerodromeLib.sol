@@ -51,12 +51,6 @@ library AerodromeLib {
         }
     }
 
-    /// @notice Reads current spot price (1e18 USD per 1.0 stock) from pool.slot0().
-    function getSpotPrice18(address pool, bool usdcIsToken0, uint8 assetDecimals) internal view returns (uint256) {
-        (uint160 sqrtPriceX96,,,,,) = IAerodromeCLPool(pool).slot0();
-        return sqrtPriceX96ToPrice18(sqrtPriceX96, usdcIsToken0, assetDecimals);
-    }
-
     /// @notice Computes the arithmetic-mean TWAP price (1e18 USD per 1.0 stock) directly from pool.observe().
     /// @return ok True if the pool returned a valid observation for twapWindowSeconds.
     /// @return price18 TWAP price in 1e18 USD per 1.0 stock.

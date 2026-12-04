@@ -275,12 +275,6 @@ contract BrokexVault is ERC4626, ReentrancyGuard {
         emit LongDebtLent(amount);
     }
 
-    /// @notice Notification hook for LP fee deposits from LongManager.
-    function depositLpFee(uint256 amount) external onlyLongManager nonReentrant {
-        // USDC already transferred by LongManager; NAV reflects increased idle balance automatically.
-        if (amount == 0) return;
-    }
-
     /// @notice Covers a LongManager-verified short bad-debt deficit WITHOUT EVER touching FIFO reserves.
     function coverShortDeficit(uint256 deficitUsdc)
         external
@@ -369,10 +363,6 @@ contract BrokexVault is ERC4626, ReentrancyGuard {
         uint256 liquid = _instantLiquidUsdc();
         uint256 reservedFifo = queuedWithdrawalAssets();
         return liquid > reservedFifo ? liquid - reservedFifo : 0;
-    }
-
-    function availableLiquidityForBackstop() public view returns (uint256) {
-        return availableLiquidityForNewLongs();
     }
 
     function aaveSuppliedAssets() public view returns (uint256) {

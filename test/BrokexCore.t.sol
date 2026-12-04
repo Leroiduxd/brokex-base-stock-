@@ -423,9 +423,9 @@ contract BrokexCoreTest is BaseTest {
         uint256 sharesToQueue = (lp1Shares * 95) / 100;
         vm.prank(lp1);
         vault.requestRedeem(sharesToQueue);
-        assertEq(vault.availableLiquidityForBackstop(), 0);
+        assertEq(vault.availableLiquidityForNewLongs(), 0);
 
-        // Full liquidation needs ~$1004 backstop > availableLiquidityForBackstop -> MUST REVERT to protect FIFO!
+        // Full liquidation needs ~$1004 backstop > availableLiquidityForNewLongs -> MUST REVERT to protect FIFO!
         vm.prank(keeper);
         vm.expectRevert(BrokexTypes.BackstopInsufficient.selector);
         shortManager.liquidateShort(address(nvda), shortTrader1, 0, type(uint128).max, _dl());

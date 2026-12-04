@@ -251,9 +251,7 @@ abstract contract SimEngine is Test {
                 feedDecimals: 8,
                 usdcIsToken0: usdcIs0,
                 active: true,
-                shortEnabled: true,
-                chainlinkEnabled: true,
-                twapEnabled: true
+                shortEnabled: true
             })
         );
 

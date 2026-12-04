@@ -129,9 +129,7 @@ abstract contract BaseTest is Test {
                 feedDecimals: 8,
                 usdcIsToken0: true,
                 active: true,
-                shortEnabled: true,
-                chainlinkEnabled: true,
-                twapEnabled: true
+                shortEnabled: true
             })
         );
         vm.stopPrank();

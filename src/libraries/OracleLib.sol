@@ -7,19 +7,20 @@ import {AerodromeLib} from "./AerodromeLib.sol";
 import {BrokexTypes} from "./BrokexTypes.sol";
 
 /// @title OracleLib
-/// @notice Implements the 4 independent per-asset Chainlink / Aerodrome TWAP protection modes:
-///         A) CL ON  / TWAP ON  : TWAP mandatory for risk; cross-checked against fresh Chainlink (stale CL ignored)
-///         B) CL ON  / TWAP OFF : Fresh Chainlink used; if stale (> chainlinkMaxAge), ignored -> Aerodrome spot
-///         C) CL OFF / TWAP ON  : TWAP mandatory for risk; reverts if TWAP unavailable
-///         D) CL OFF / TWAP OFF : Both ignored; Aerodrome spot used for all operations including liquidations
+/// @notice Unified Mode A oracle architecture:
+///         - Aerodrome TWAP is ALWAYS the authoritative risk price (long/short health, LTV, liquidations, SL/TP).
+///           If Aerodrome TWAP is unavailable, risk-price reads revert with TwapUnavailable (never substituting Chainlink or spot).
+///         - Chainlink (when `chainlinkFeed != address(0)`) acts exclusively as an independent price consistency check.
+///           If Chainlink is stale (> chainlinkMaxAge), invalid, or unavailable, it is ignored and never becomes the risk price
+///           or blocks liquidations.
 library OracleLib {
-    /// @notice Reads Chainlink if enabled. Never returns valid=true for answer <= 0, updatedAt == 0, or stale rounds.
+    /// @notice Reads Chainlink if a feed is configured. Never returns valid=true for answer <= 0, updatedAt == 0, or stale rounds.
     function tryGetChainlinkPrice18(BrokexTypes.AssetConfig memory cfg)
         internal
         view
         returns (bool valid, uint256 price18)
     {
-        if (!cfg.chainlinkEnabled || cfg.chainlinkFeed == address(0)) {
+        if (cfg.chainlinkFeed == address(0)) {
             return (false, 0);
         }
 
@@ -56,48 +57,28 @@ library OracleLib {
         }
     }
 
-    /// @notice Checks swap execution price against Chainlink when Chainlink is enabled, valid, and fresh.
-    ///         No systematic TWAP on ordinary Market swaps (per spec section 8).
-    ///         Stale Chainlink (> chainlinkMaxAge) is always ignored and never blocks swaps.
+    /// @notice Checks swap execution price against Chainlink when a Chainlink feed is configured, valid, and fresh.
+    ///         Stale or invalid Chainlink (> chainlinkMaxAge) is always ignored and never blocks swaps.
     function verifySwapExecution(BrokexTypes.AssetConfig memory cfg, uint256 execPrice18) internal view {
         if (execPrice18 == 0) revert BrokexTypes.SlippageExceeded();
-        if (!cfg.chainlinkEnabled) return;
-
         (bool valid, uint256 clPrice18) = tryGetChainlinkPrice18(cfg);
         if (valid) {
             verifyDeviation(execPrice18, clPrice18, cfg.maxDeviationBps);
         }
     }
 
-    /// @notice Returns the authoritative risk price (1e18 USD per 1.0 stock) for liquidations and SL/TP.
-    ///         Strictly follows the 4 configured modes (A/B/C/D).
+    /// @notice Returns the authoritative Aerodrome TWAP risk price (1e18 USD per 1.0 stock) for health, liquidations, and SL/TP.
+    ///         Cross-checks against Chainlink when a feed is configured, valid, and fresh. Never substitutes Chainlink or spot.
     function getRiskPrice18(BrokexTypes.AssetConfig memory cfg) internal view returns (uint256 price18) {
-        if (cfg.twapEnabled) {
-            // Modes A (CL ON / TWAP ON) and C (CL OFF / TWAP ON): TWAP is mandatory
-            (bool twapOk, uint256 twapPrice18) = AerodromeLib.tryGetTwapPrice18(
-                cfg.pool, cfg.twapWindowSeconds, cfg.usdcIsToken0, cfg.assetDecimals
-            );
-            if (!twapOk) revert BrokexTypes.TwapUnavailable();
+        (bool twapOk, uint256 twapPrice18) = AerodromeLib.tryGetTwapPrice18(
+            cfg.pool, cfg.twapWindowSeconds, cfg.usdcIsToken0, cfg.assetDecimals
+        );
+        if (!twapOk) revert BrokexTypes.TwapUnavailable();
 
-            if (cfg.chainlinkEnabled) {
-                // Mode A: cross-check TWAP against Chainlink when Chainlink is valid and fresh
-                (bool clValid, uint256 clPrice18) = tryGetChainlinkPrice18(cfg);
-                if (clValid) {
-                    verifyDeviation(twapPrice18, clPrice18, cfg.maxDeviationBps);
-                }
-            }
-            return twapPrice18;
+        (bool clValid, uint256 clPrice18) = tryGetChainlinkPrice18(cfg);
+        if (clValid) {
+            verifyDeviation(twapPrice18, clPrice18, cfg.maxDeviationBps);
         }
-
-        if (cfg.chainlinkEnabled) {
-            // Mode B (CL ON / TWAP OFF): use Chainlink when valid & fresh; if stale/invalid, fall back to spot
-            (bool clValid, uint256 clPrice18) = tryGetChainlinkPrice18(cfg);
-            if (clValid) {
-                return clPrice18;
-            }
-        }
-
-        // Mode D (CL OFF / TWAP OFF) or Mode B fallback when Chainlink is stale/ignored: Aerodrome spot
-        return AerodromeLib.getSpotPrice18(cfg.pool, cfg.usdcIsToken0, cfg.assetDecimals);
+        return twapPrice18;
     }
 }

@@ -464,7 +464,7 @@ export const AdminPage: React.FC = () => {
                           {(cfg.shortAprBps / 100).toFixed(2)}%
                         </td>
                         <td className="px-4 py-2.5 text-right font-mono-num text-[var(--text-secondary)]">
-                          {cfg.twapEnabled ? `${cfg.twapWindowSeconds}s` : 'Off'}
+                          {`${cfg.twapWindowSeconds}s`}
                         </td>
                       </tr>
                     );
@@ -796,14 +796,7 @@ export const AdminPage: React.FC = () => {
                   {MARKET_LIST.map((sym) => {
                     const cfg = state.assets[sym];
                     const snap = state.snapshots[sym];
-                    const mode =
-                      cfg.chainlinkEnabled && cfg.twapEnabled
-                        ? 'Mode A (CL+TWAP)'
-                        : cfg.chainlinkEnabled
-                          ? 'Mode B (CL)'
-                          : cfg.twapEnabled
-                            ? 'Mode C (TWAP)'
-                            : 'Mode D (Spot)';
+                    const mode = cfg.chainlinkFeed ? 'TWAP + CL Check' : 'TWAP Only';
                     return (
                       <tr key={sym} className="hover:bg-[var(--bg-canvas)]">
                         <td className="px-4 py-2.5 font-semibold text-[var(--text-primary)]">{sym}</td>

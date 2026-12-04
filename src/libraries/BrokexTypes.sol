@@ -40,8 +40,6 @@ library BrokexTypes {
         bool usdcIsToken0;
         bool active;
         bool shortEnabled;
-        bool chainlinkEnabled;
-        bool twapEnabled;
     }
 
     struct FeeConfig {

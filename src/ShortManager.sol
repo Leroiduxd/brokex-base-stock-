@@ -92,7 +92,7 @@ contract ShortManager is IUniswapV3SwapCallback, ReentrancyGuard {
         address indexed liquidator,
         uint128 sharesClosed,
         uint256 execPrice18,
-        uint256 badDebt
+        uint256 backstopUsed
     );
     event AaveDeposited(uint256 amount);
     event AaveWithdrawn(uint256 amount);
@@ -476,7 +476,7 @@ contract ShortManager is IUniswapV3SwapCallback, ReentrancyGuard {
                 if (!ctx.allowBackstop) revert BrokexTypes.BackstopInsufficient();
                 // Request verified LP backstop exclusively through LongManager (never directly from Vault)
                 uint256 covered = ILongManager(registry.longManager()).requestShortBackstop(
-                    ctx.asset, ctx.trader, ctx.sharesToClose, deficit
+                    ctx.asset, ctx.sharesToClose, deficit
                 );
                 if (covered < deficit) revert BrokexTypes.BackstopInsufficient();
                 ctx.backstopUsed = covered;

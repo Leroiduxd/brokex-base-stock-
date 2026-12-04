@@ -164,7 +164,7 @@ export function useOrderPanelState(
   const validationError = useMemo(() => {
     if (wrongNetworkSim) return t('trade.wrongNetworkError');
     if (!state.walletConnected) return t('trade.connectWalletError');
-    if (!assetCfg.chainlinkEnabled && !assetCfg.twapEnabled) return t('trade.oracleStaleError');
+    if (assetCfg.twapWindowSeconds <= 0) return t('trade.oracleStaleError');
     if (actionTab === 'OPEN') {
       if (state.admin.opensPaused) return t('trade.opensPausedError');
       if (!assetCfg.active) return t('trade.marketInactiveError');
@@ -191,8 +191,7 @@ export function useOrderPanelState(
     actionTab,
     assetCfg.active,
     assetCfg.shortEnabled,
-    assetCfg.chainlinkEnabled,
-    assetCfg.twapEnabled,
+    assetCfg.twapWindowSeconds,
     direction,
     collateralNum,
     leverageX,

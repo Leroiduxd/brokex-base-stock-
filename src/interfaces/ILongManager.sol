@@ -39,7 +39,7 @@ interface ILongManager {
     // ShortManager-only interface
     function borrowSharesForShort(address asset, uint128 shares) external;
     function returnSharesFromShort(address asset, uint128 shares) external;
-    function requestShortBackstop(address asset, address shortTrader, uint128 sharesClosed, uint256 deficitUsdc)
+    function requestShortBackstop(address asset, uint128 sharesClosed, uint256 deficitUsdc)
         external
         returns (uint256 coveredUsdc);
 

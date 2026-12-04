@@ -45,8 +45,6 @@ export const INITIAL_ASSETS: Record<MarketSymbol, AssetConfig> = {
     active: true,
     longEnabled: true,
     shortEnabled: true,
-    chainlinkEnabled: true,
-    twapEnabled: true,
   },
   AAPLc: {
     symbol: 'AAPLc',
@@ -75,8 +73,6 @@ export const INITIAL_ASSETS: Record<MarketSymbol, AssetConfig> = {
     active: true,
     longEnabled: true,
     shortEnabled: true,
-    chainlinkEnabled: true,
-    twapEnabled: true,
   },
   MSFTc: {
     symbol: 'MSFTc',
@@ -105,8 +101,6 @@ export const INITIAL_ASSETS: Record<MarketSymbol, AssetConfig> = {
     active: true,
     longEnabled: true,
     shortEnabled: true,
-    chainlinkEnabled: true,
-    twapEnabled: true,
   },
   GOOGLc: {
     symbol: 'GOOGLc',
@@ -135,8 +129,6 @@ export const INITIAL_ASSETS: Record<MarketSymbol, AssetConfig> = {
     active: true,
     longEnabled: true,
     shortEnabled: true,
-    chainlinkEnabled: false,
-    twapEnabled: true,
   },
   AMZNc: {
     symbol: 'AMZNc',
@@ -165,8 +157,6 @@ export const INITIAL_ASSETS: Record<MarketSymbol, AssetConfig> = {
     active: true,
     longEnabled: true,
     shortEnabled: true,
-    chainlinkEnabled: false,
-    twapEnabled: true,
   },
   METAc: {
     symbol: 'METAc',
@@ -195,8 +185,6 @@ export const INITIAL_ASSETS: Record<MarketSymbol, AssetConfig> = {
     active: true,
     longEnabled: true,
     shortEnabled: true,
-    chainlinkEnabled: false,
-    twapEnabled: true,
   },
   TSLAc: {
     symbol: 'TSLAc',
@@ -225,8 +213,6 @@ export const INITIAL_ASSETS: Record<MarketSymbol, AssetConfig> = {
     active: true,
     longEnabled: true,
     shortEnabled: true,
-    chainlinkEnabled: false,
-    twapEnabled: true,
   },
 };
 

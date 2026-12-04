@@ -28,7 +28,7 @@ interface IBrokexRegistry {
     function getVaultAaveConfig() external view returns (BrokexTypes.AaveCompartmentConfig memory);
     function getShortAaveConfig() external view returns (BrokexTypes.AaveCompartmentConfig memory);
 
-    // Centralized Oracle Views (single bytecode copy, 4 independent CL/TWAP modes per asset)
+    // Centralized Oracle Views (Aerodrome TWAP authoritative + optional Chainlink consistency check)
     function getRiskPrice18(address asset) external view returns (uint256);
     function verifySwapExecution(address asset, uint256 execPrice18) external view;
 }

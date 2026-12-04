@@ -59,8 +59,6 @@ export interface AssetConfig {
   active: boolean;
   longEnabled: boolean;
   shortEnabled: boolean;
-  chainlinkEnabled: boolean;
-  twapEnabled: boolean;
 }
 
 export interface FeeConfig {

@@ -176,7 +176,7 @@ contract BrokexOrdersOraclesAdminTest is BaseTest {
         nvdaFeed.setRawRound(4, 150e8, 0, 4);
         assertGt(registry.getRiskPrice18(address(nvda)), 0);
 
-        // --- Mode A (CL ON / TWAP ON): TWAP unavailable MUST revert risk price ---
+        // --- Mode A (Aerodrome TWAP authoritative + Chainlink consistency check): TWAP unavailable MUST revert ---
         nvdaFeed.setPrice(160e8);
         nvdaPool.setTwapAvailable(false);
         vm.expectRevert(BrokexTypes.TwapUnavailable.selector);
@@ -188,34 +188,20 @@ contract BrokexOrdersOraclesAdminTest is BaseTest {
         vm.expectRevert(BrokexTypes.OracleDeviationTooHigh.selector);
         registry.getRiskPrice18(address(nvda));
 
-        // --- Mode B (CL ON / TWAP OFF) ---
-        vm.prank(owner);
-        registry.setAssetOracleConfig(address(nvda), address(nvdaFeed), true, false, 86400, 200, 300);
-        // Fresh Chainlink ($160) used even though TWAP is unavailable!
-        nvdaPool.setTwapAvailable(false);
-        assertEq(registry.getRiskPrice18(address(nvda)), 160e18);
-        // Stale Chainlink in Mode B -> falls back to Aerodrome spot!
-        vm.warp(block.timestamp + 25 hours);
-        nvdaPool.setSpotPrice18(155e18);
-        assertApproxEqRel(registry.getRiskPrice18(address(nvda)), 155e18, 1e15);
+        // Mode A: TWAP within maxDeviationBps of fresh Chainlink -> returns Aerodrome TWAP (NOT Chainlink!)
+        nvdaPool.setTwapPrice18(158e18); // 1.25% from CL $160 (within 2% maxDeviationBps)
+        assertApproxEqRel(registry.getRiskPrice18(address(nvda)), 158e18, 1e15);
 
-        // --- Mode C (CL OFF / TWAP ON) ---
+        // --- Optional Chainlink disabled (chainlinkFeed == address(0)): TWAP remains mandatory ---
         vm.prank(owner);
-        registry.setAssetOracleConfig(address(nvda), address(nvdaFeed), false, true, 86400, 200, 300);
-        // TWAP unavailable -> MUST revert
+        registry.setAssetOracleConfig(address(nvda), address(0), 86400, 200, 300);
+        // TWAP unavailable -> MUST revert (never falls back to spot)
         nvdaPool.setTwapAvailable(false);
         vm.expectRevert(BrokexTypes.TwapUnavailable.selector);
         registry.getRiskPrice18(address(nvda));
-        // TWAP available -> uses TWAP regardless of Chainlink
+        // TWAP available -> uses Aerodrome TWAP and liquidates cleanly on deep crash
         nvdaPool.setTwapAvailable(true);
-        nvdaPool.setTwapPrice18(148e18);
-        assertApproxEqRel(registry.getRiskPrice18(address(nvda)), 148e18, 1e15);
-
-        // --- Mode D (CL OFF / TWAP OFF) ---
-        vm.prank(owner);
-        registry.setAssetOracleConfig(address(nvda), address(0), false, false, 86400, 200, 300);
-        nvdaPool.setTwapAvailable(false);
-        nvdaPool.setSpotPrice18(80e18); // deep crash -> liquidates using spot price even with both oracles OFF!
+        nvdaPool.setPrice18(80e18);
         assertTrue(longManager.getLongHealth(trader1, address(nvda)).liquidatable);
         vm.prank(keeper);
         longManager.liquidateLong(address(nvda), trader1, 0, 1, _dl());

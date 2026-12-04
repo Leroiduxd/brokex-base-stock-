@@ -70,21 +70,12 @@ Dette individuelle : $D_i = \lceil \text{debtShares}_i \times \text{longDebtInde
 
 ---
 
-## 5. NAV du Vault (`totalAssets()`), Provisionnement borné et Isolation
+## 5. NAV du Vault (`totalAssets()`) et Isolation
 
-### Provisionnement sans boucle sur les traders ($O(N_{\text{actifs}})$, $N_{\text{actifs}} \le 32$)
-Avec décote prudente $h_a = \text{provisionHaircutBps}[a]$ et prix de risque $P_a$ :
-- Long individuel (mis à jour à chaque action et permissionless via `updateLongProvision`) :
-  $$p_{L,i} = \max(0,\ D_i - V(Q_i) \cdot (1 - h_a))$$
-- Long agrégé par actif :
-  $$p_{L,agg}(a) = \max(0,\ D_{tot}(a) - V(Q_{tot}(a)) \cdot (1 - h_a))$$
-- Short individuel & agrégé (risque de backstop) :
-  $$p_{S,j} = \max(0,\ V(Q_j) \cdot (1 + h_a) + I_j - C_j), \qquad p_{S,agg}(a) = \max(0,\ V(Q_{S,tot}(a)) \cdot (1 + h_a) - C_{S,tot}(a))$$
-- Provision totale :
-  $$\text{TotalProvisions} = \sum_{a \in \text{activeAssets}} \left[\max(\text{assetLongProv}[a], p_{L,agg}(a)) + \max(\text{assetShortProv}[a], p_{S,agg}(a))\right]$$
+La NAV du Vault dépend uniquement des actifs USDC réels, des dépôts Aave V4 du Vault et des créances LONG contractuelles (principal + intérêts accumulés), **sans aucune provision de risque estimée, sans boucle sur les actifs et sans appel oracle** ($O(1)$) :
 
 ### NAV LP (`BrokexVault.totalAssets()`)
-$$\text{NAV} = \max\left(0,\ (\text{USDC}_{Vault} - \text{totalUnclaimedUsdc}) + \text{Aave}_{Vault} + \left\lfloor \frac{\text{totalLongDebtShares} \times \text{index}}{\text{RAY}} \right\rfloor - \text{TotalProvisions}\right)$$
+$$\text{NAV} = (\text{USDC}_{Vault} - \text{totalUnclaimedUsdc}) + \text{Aave}_{Vault} + \left\lfloor \frac{\text{totalLongDebtShares} \times \text{index}}{\text{RAY}} \right\rfloor$$
 
 ### Isolation absolue des revenus BROKEX
 - Sur `LongManager` : `brokexAccruedRevenue` accumule uniquement la part BROKEX des frais longs ; jamais inclus dans la NAV du Vault.

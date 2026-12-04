@@ -26,10 +26,7 @@ contract BrokexComplementaryChecksTest is SimEngine {
             uint256 debtShares = longManager.totalLongDebtShares();
             uint256 idx = longManager.previewLongDebtIndex();
             uint256 indepDebt = debtShares == 0 ? 0 : Math.mulDiv(debtShares, idx, RAY, Math.Rounding.Floor);
-            _checkLongAndShortAccounting();
-            uint256 indepProv = _lastIndepProvisionUsdc;
-            uint256 gross = indepIdle + indepAave + indepDebt;
-            uint256 indepNav = gross > indepProv ? gross - indepProv : 0;
+            uint256 indepNav = indepIdle + indepAave + indepDebt;
 
             uint256 contractNav = vault.totalAssets();
             uint256 gap = indepNav > contractNav ? indepNav - contractNav : contractNav - indepNav;
@@ -106,20 +103,14 @@ contract BrokexComplementaryChecksTest is SimEngine {
         _initProtocol(500e6, 8, 8, true);
         _runSequence(9003, 3000, true, false, false, "EXT_HIGH_VOL");
 
-        uint256 longBadDebt = vault.cumulativeRealizedLongBadDebt();
-        uint256 shortBackstop = vault.cumulativeRealizedShortBackstop();
-        uint256 creditProv = longManager.totalCreditProvisionUsdc();
         uint256 finalNav = vault.totalAssets();
         uint256 finalLp = _lpPriceWad();
 
-        console2.log("CHECK5_REALIZED_LONG_BAD_DEBT_USDC:", longBadDebt);
-        console2.log("CHECK5_REALIZED_SHORT_BACKSTOP_USDC:", shortBackstop);
-        console2.log("CHECK5_ACTIVE_CREDIT_PROVISION_USDC:", creditProv);
         console2.log("CHECK5_FINAL_NAV_USDC:", finalNav);
         console2.log("CHECK5_FINAL_LP_PRICE_WAD:", finalLp);
 
         assertEq(stats.invariantViolations, 0);
         assertEq(stats.maxNavGap, 0);
-        assertGt(longBadDebt + shortBackstop, 0, "Expected real economic bad-debt/backstop losses in HIGH_VOL");
+        assertLt(finalLp, 1e18, "Expected real economic bad-debt/backstop losses in HIGH_VOL");
     }
 }

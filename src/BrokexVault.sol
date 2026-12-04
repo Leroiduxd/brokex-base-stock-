@@ -39,10 +39,6 @@ contract BrokexVault is ERC4626, ReentrancyGuard {
     uint256 public totalUnclaimedUsdc;
     mapping(address => uint256) public claimableUsdc;
 
-    // Informational cumulative realized losses (already reflected directly in NAV asset balances)
-    uint256 public cumulativeRealizedLongBadDebt;
-    uint256 public cumulativeRealizedShortBackstop;
-
     // --- Events ---
     event WithdrawalRequested(uint256 indexed requestId, address indexed owner, uint256 shares);
     event WithdrawalProcessed(
@@ -55,7 +51,6 @@ contract BrokexVault is ERC4626, ReentrancyGuard {
     event AaveDeposited(uint256 amount);
     event AaveWithdrawn(uint256 amount);
     event LongDebtLent(uint256 amount);
-    event LongDebtRepaid(uint256 repaidUsdc, uint256 badDebtUsdc);
     event ShortBackstopCovered(uint256 deficitUsdc);
 
     modifier onlyLongManager() {
@@ -80,15 +75,13 @@ contract BrokexVault is ERC4626, ReentrancyGuard {
     }
 
     /// @notice Exact LP Net Asset Value:
-    ///         (idle USDC excluding unclaimed fallback) + real Aave V4 supply + long receivables (incl. accrued interest)
-    ///         minus bounded credit provisions. Strictly excludes short collateral, short Aave yield, and BROKEX revenue.
+    ///         (idle USDC excluding unclaimed fallback) + real Aave V4 supply + long receivables (incl. accrued interest).
+    ///         Strictly excludes short collateral, short Aave yield, and BROKEX revenue.
     function totalAssets() public view override returns (uint256) {
         uint256 gross = vaultGrossAssetsWithoutLongDebt();
         address lm = registry.longManager();
         if (lm != address(0)) {
             gross += ILongManager(lm).totalLongDebtUsdc();
-            uint256 provisions = ILongManager(lm).totalCreditProvisionUsdc();
-            return gross > provisions ? gross - provisions : 0;
         }
         return gross;
     }
@@ -159,7 +152,6 @@ contract BrokexVault is ERC4626, ReentrancyGuard {
     ///         to participate in all Vault gains and losses until actual payment.
     function requestRedeem(uint256 shares) external nonReentrant returns (uint256 requestId) {
         if (shares == 0) revert BrokexTypes.ZeroAmount();
-        _accrueLongInterest();
 
         _transfer(msg.sender, address(this), shares);
 
@@ -194,7 +186,9 @@ contract BrokexVault is ERC4626, ReentrancyGuard {
             idle = _idleUsdc();
         }
 
-        while (processedCount < maxRequests && queueHead < queueTail && idle > 0) {
+        uint256 iterations = 0;
+        while (iterations < maxRequests && queueHead < queueTail && idle > 0) {
+            ++iterations;
             uint256 reqId = queueHead;
             WithdrawalRequest storage req = withdrawalQueue[reqId];
             uint256 sharesRem = req.sharesRemaining;
@@ -281,15 +275,6 @@ contract BrokexVault is ERC4626, ReentrancyGuard {
         emit LongDebtLent(amount);
     }
 
-    /// @notice Records repayment and any realized long bad debt from LongManager.
-    ///         LongManager transfers `repaidUsdc` to the Vault prior to calling this function.
-    function repayFromLong(uint256 repaidUsdc, uint256 realizedBadDebtUsdc) external onlyLongManager nonReentrant {
-        if (realizedBadDebtUsdc > 0) {
-            cumulativeRealizedLongBadDebt += realizedBadDebtUsdc;
-        }
-        emit LongDebtRepaid(repaidUsdc, realizedBadDebtUsdc);
-    }
-
     /// @notice Notification hook for LP fee deposits from LongManager.
     function depositLpFee(uint256 amount) external onlyLongManager nonReentrant {
         // USDC already transferred by LongManager; NAV reflects increased idle balance automatically.
@@ -306,7 +291,7 @@ contract BrokexVault is ERC4626, ReentrancyGuard {
         if (deficitUsdc == 0) return 0;
 
         uint256 reservedFifo = queuedWithdrawalAssets();
-        uint256 avail = availableLiquidityForBackstop();
+        uint256 avail = availableLiquidityForNewLongs();
         if (deficitUsdc > avail) revert BrokexTypes.BackstopInsufficient();
 
         uint256 idle = _idleUsdc();
@@ -317,7 +302,6 @@ contract BrokexVault is ERC4626, ReentrancyGuard {
             if (idle < neededLocal) revert BrokexTypes.BackstopInsufficient();
         }
 
-        cumulativeRealizedShortBackstop += deficitUsdc;
         IERC20(asset()).safeTransfer(msg.sender, deficitUsdc);
         emit ShortBackstopCovered(deficitUsdc);
         return deficitUsdc;
@@ -330,8 +314,6 @@ contract BrokexVault is ERC4626, ReentrancyGuard {
     /// @notice Permissionless Keeper rebalancing of Vault idle USDC <-> Aave V4.
     ///         Never deposits funds required by the FIFO withdrawal queue.
     function rebalanceAave() external nonReentrant {
-        _accrueLongInterest();
-
         address spoke = registry.aaveSpoke();
         if (spoke == address(0)) return;
 
@@ -371,7 +353,6 @@ contract BrokexVault is ERC4626, ReentrancyGuard {
     function withdrawFromAaveOnDisable() external nonReentrant returns (uint256 withdrawn) {
         BrokexTypes.AaveCompartmentConfig memory cfg = registry.getVaultAaveConfig();
         if (registry.globalAaveEnabled() && cfg.enabled) revert BrokexTypes.Unauthorized();
-        _accrueLongInterest();
         return _withdrawFromAave(type(uint256).max);
     }
 

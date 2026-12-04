@@ -52,7 +52,6 @@ export interface AssetConfig {
   shortLiqMarginBps: number;
   shortAprBps: number;
   maxShortBorrowBps: number;
-  provisionHaircutBps: number;
   maxLiquidationSlippageBps: number;
   assetDecimals: number;
   feedDecimals: number;
@@ -207,13 +206,10 @@ export interface VaultState {
   aaveSuppliedUsdc: number; // Vault Aave V4 compartment ONLY
   aaveHubUtilizationBps: number;
   outstandingLongLoansUsdc: number;
-  totalCreditProvisionsUsdc: number;
   totalSupplyShares: number; // brkUSDC (9 dec conceptual, stored as display units)
   userBrkUsdcBalance: number;
   userClaimableFallbackUsdc: number;
   totalUnclaimedFallbackUsdc: number;
-  cumulativeRealizedLongBadDebt: number;
-  cumulativeRealizedShortBackstop: number;
   withdrawalQueue: WithdrawalQueueEntry[];
 }
 

@@ -13,11 +13,11 @@ import { createInitialDemoSnapshot } from '@/services/providers/mock/fixtures';
 import { generateDeterministicCandles } from '@/services/providers/mock/ohlcvGenerator';
 
 describe('BROKEX V1 financial math & invariants', () => {
-  it('computes exact Vault NAV deducting credit provisions without double-counting', () => {
+  it('computes exact Vault NAV as Idle + Aave + Outstanding Long Debt without provisions', () => {
     const snap = createInitialDemoSnapshot();
     const nav = calculateVaultNav(snap.vault);
-    expect(nav).toBe(4_850_000);
-    expect(calculateSharePrice(snap.vault)).toBeCloseTo(1.0412, 4);
+    expect(nav).toBe(4_910_000);
+    expect(calculateSharePrice(snap.vault)).toBeCloseTo(4_910_000 / snap.vault.totalSupplyShares, 4);
   });
 
   it('blocks instant withdrawals whenever FIFO queue is non-empty', () => {

@@ -15,7 +15,7 @@ import {BrokexTypes} from "./libraries/BrokexTypes.sol";
 
 /// @title LongManager
 /// @notice Manages cumulative long positions, physical tokenized stock custody, global long debt index,
-///         share lending to ShortManager, short recalls, bounded credit provisioning, liquidations,
+///         share lending to ShortManager, short recalls, liquidations,
 ///         owner/operator forced closures, and verified short backstop relaying to BrokexVault.
 ///         Stock Aave deposits are intentionally omitted / disabled in V1.
 contract LongManager is IUniswapV3SwapCallback, ReentrancyGuard {
@@ -29,12 +29,9 @@ contract LongManager is IUniswapV3SwapCallback, ReentrancyGuard {
     uint48 public lastIndexUpdate;
     uint256 public totalLongDebtShares;
 
-    // Provisioning aggregates (O(1) per position update, O(N_assets) bounded in Vault NAV)
-    uint256 public totalLongProvisionUsdc;
+    // Per-asset physical inventory & lending aggregates
     mapping(address => uint256) public totalLongShares;
     mapping(address => uint256) public totalBorrowedShares;
-    mapping(address => uint256) public totalAssetLongDebtShares;
-    mapping(address => uint256) public assetLongProvisionUsdc;
     mapping(address => uint256) public pendingRecallShares;
 
     // BROKEX accrued fee revenue from long opens & closes (strictly isolated from LP funds)
@@ -226,7 +223,6 @@ contract LongManager is IUniswapV3SwapCallback, ReentrancyGuard {
         registry.verifySwapExecution(asset, execPrice18);
 
         bool isIncrease = _recordLongOpen(trader, asset, cfg, sharesReceived, r.borrowedUsdc, r.idx, execPrice18);
-        _syncPositionProvision(trader, asset, cfg, r.idx);
 
         if (isIncrease) {
             emit LongIncreased(
@@ -256,7 +252,6 @@ contract LongManager is IUniswapV3SwapCallback, ReentrancyGuard {
         address vaultAddr = registry.vault();
         if (lpFee > 0) {
             usdc.safeTransfer(vaultAddr, lpFee);
-            IBrokexVault(vaultAddr).depositLpFee(lpFee);
         }
         if (r.borrowedUsdc > 0) {
             IBrokexVault(vaultAddr).borrowForLong(r.borrowedUsdc);
@@ -284,7 +279,6 @@ contract LongManager is IUniswapV3SwapCallback, ReentrancyGuard {
         pos.shares += sharesReceived;
         pos.debtShares += uint128(newDebtShares);
         totalLongDebtShares += newDebtShares;
-        totalAssetLongDebtShares[asset] += newDebtShares;
         totalLongShares[asset] += sharesReceived;
 
         if (pos.debtShares > 0) {
@@ -409,19 +403,14 @@ contract LongManager is IUniswapV3SwapCallback, ReentrancyGuard {
 
             pos.debtShares -= uint128(sharesToBurn);
             totalLongDebtShares -= sharesToBurn;
-            totalAssetLongDebtShares[asset] -= sharesToBurn;
 
             address vaultAddr = registry.vault();
             usdc.safeTransfer(vaultAddr, debtRepaid);
-            IBrokexVault(vaultAddr).repayFromLong(debtRepaid, 0);
         }
 
         if (refund > 0) {
             usdc.safeTransfer(trader, refund);
         }
-
-        BrokexTypes.AssetConfig memory cfg = registry.getAssetConfig(asset);
-        _syncPositionProvision(trader, asset, cfg, idx);
 
         emit MarginAdded(trader, asset, true, debtRepaid);
     }
@@ -459,7 +448,6 @@ contract LongManager is IUniswapV3SwapCallback, ReentrancyGuard {
         uint128 minUsdcOut,
         uint48 deadline
     ) external nonReentrant {
-        accrueLongInterest();
         BrokexTypes.LongHealth memory h = getLongHealth(trader, asset);
         if (!h.liquidatable) revert BrokexTypes.NotLiquidatable();
 
@@ -513,7 +501,6 @@ contract LongManager is IUniswapV3SwapCallback, ReentrancyGuard {
         uint128 maxUsdcIn,
         uint48 deadline
     ) external nonReentrant returns (uint128 actualReturned) {
-        accrueLongInterest();
         BrokexTypes.LongHealth memory h = getLongHealth(longTrader, asset);
         if (!h.liquidatable) revert BrokexTypes.NotLiquidatable();
 
@@ -527,13 +514,6 @@ contract LongManager is IUniswapV3SwapCallback, ReentrancyGuard {
         actualReturned =
             IShortManager(registry.shortManager()).executeRecall(shortTrader, asset, sharesToRecall, maxUsdcIn, deadline);
         emit ShortRecalled(asset, shortTrader, msg.sender, actualReturned);
-    }
-
-    /// @notice Permissionless update of an individual long position's credit provision for Vault NAV accuracy.
-    function updateLongProvision(address asset, address trader) external nonReentrant {
-        uint256 idx = accrueLongInterest();
-        BrokexTypes.AssetConfig memory cfg = registry.getAssetConfig(asset);
-        _syncPositionProvision(trader, asset, cfg, idx);
     }
 
     // -------------------------------------------------------------------------
@@ -645,39 +625,6 @@ contract LongManager is IUniswapV3SwapCallback, ReentrancyGuard {
     function totalLongDebtUsdc() public view returns (uint256) {
         if (totalLongDebtShares == 0) return 0;
         return Math.mulDiv(totalLongDebtShares, previewLongDebtIndex(), BrokexTypes.RAY, Math.Rounding.Floor);
-    }
-
-    /// @notice Bounded O(N_assets) credit provision combining long and short individual + per-asset aggregate deficits.
-    function totalCreditProvisionUsdc() external view returns (uint256 totalProv) {
-        address[] memory assets = registry.getActiveAssets();
-        uint256 idx = previewLongDebtIndex();
-
-        for (uint256 i = 0; i < assets.length; ++i) {
-            address a = assets[i];
-            uint256 indivProv = assetLongProvisionUsdc[a];
-            uint256 assetDebtShares = totalAssetLongDebtShares[a];
-
-            if (assetDebtShares == 0) {
-                totalProv += indivProv;
-                continue;
-            }
-
-            BrokexTypes.AssetConfig memory cfg = registry.getAssetConfig(a);
-            (bool ok, uint256 price18) = registry.tryGetRiskPrice18(a);
-            uint256 aggProv = 0;
-            if (ok && price18 > 0) {
-                uint256 assetDebtUsdc = Math.mulDiv(assetDebtShares, idx, BrokexTypes.RAY, Math.Rounding.Ceil);
-                uint256 grossVal = AerodromeLib.sharesToUsdc(totalLongShares[a], price18, cfg.assetDecimals);
-                uint256 netVal = Math.mulDiv(grossVal, BrokexTypes.BPS - cfg.provisionHaircutBps, BrokexTypes.BPS);
-                if (assetDebtUsdc > netVal) aggProv = assetDebtUsdc - netVal;
-            }
-            totalProv += Math.max(indivProv, aggProv);
-        }
-
-        address sm = registry.shortManager();
-        if (sm != address(0)) {
-            totalProv += IShortManager(sm).totalShortProvisionUsdc();
-        }
     }
 
     function availableSharesForShort(address asset) external view returns (uint256) {
@@ -830,7 +777,6 @@ contract LongManager is IUniswapV3SwapCallback, ReentrancyGuard {
             pos.debtShares -= uint128(debtSharesToBurn);
             totalLongShares[p.asset] -= p.sharesToClose;
             totalLongDebtShares -= debtSharesToBurn;
-            totalAssetLongDebtShares[p.asset] -= debtSharesToBurn;
 
             if (pos.shares == 0) {
                 pos.reservedCloseShares = 0;
@@ -864,7 +810,6 @@ contract LongManager is IUniswapV3SwapCallback, ReentrancyGuard {
 
         // Priority waterfall: 1) Principal + Interest to Vault, 2) Close fee, 3) Surplus to trader
         badDebt = _settleLongCloseWaterfall(p, usdcProceeds, debtDue, execPrice18);
-        _syncPositionProvision(p.trader, p.asset, cfg, idx);
     }
 
     function _settleLongCloseWaterfall(CloseParams memory p, uint256 usdcProceeds, uint256 debtDue, uint256 execPrice18)
@@ -889,12 +834,8 @@ contract LongManager is IUniswapV3SwapCallback, ReentrancyGuard {
             if (paidToVault > 0) {
                 usdc.safeTransfer(vaultAddr, paidToVault);
             }
-            if (paidToVault > 0 || badDebt > 0) {
-                IBrokexVault(vaultAddr).repayFromLong(paidToVault, badDebt);
-            }
             if (lpFee > 0) {
                 usdc.safeTransfer(vaultAddr, lpFee);
-                IBrokexVault(vaultAddr).depositLpFee(lpFee);
             }
             if (traderPayout > 0) {
                 usdc.safeTransfer(p.trader, traderPayout);
@@ -921,31 +862,5 @@ contract LongManager is IUniswapV3SwapCallback, ReentrancyGuard {
         (int256 deltaIn, int256 deltaOut) = zeroForOne ? (amount0, amount1) : (amount1, amount0);
         if (deltaIn <= 0 || uint256(deltaIn) != amountIn || deltaOut >= 0) revert BrokexTypes.SlippageExceeded();
         amountOut = uint256(-deltaOut);
-    }
-
-    function _syncPositionProvision(address trader, address asset, BrokexTypes.AssetConfig memory cfg, uint256 idx)
-        internal
-    {
-        BrokexTypes.LongPosition storage pos = _positions[trader][asset];
-        uint256 newProv = 0;
-
-        if (pos.shares > 0 && pos.debtShares > 0) {
-            (bool ok, uint256 price18) = registry.tryGetRiskPrice18(asset);
-            if (ok && price18 > 0) {
-                uint256 debtUsdc = Math.mulDiv(pos.debtShares, idx, BrokexTypes.RAY, Math.Rounding.Ceil);
-                uint256 grossVal = AerodromeLib.sharesToUsdc(pos.shares, price18, cfg.assetDecimals);
-                uint256 netVal = Math.mulDiv(grossVal, BrokexTypes.BPS - cfg.provisionHaircutBps, BrokexTypes.BPS);
-                if (debtUsdc > netVal) {
-                    newProv = debtUsdc - netVal;
-                }
-            }
-        }
-
-        uint256 oldProv = pos.lastProvisionUsdc;
-        if (newProv != oldProv) {
-            totalLongProvisionUsdc = totalLongProvisionUsdc - oldProv + newProv;
-            assetLongProvisionUsdc[asset] = assetLongProvisionUsdc[asset] - oldProv + newProv;
-            pos.lastProvisionUsdc = uint128(newProv);
-        }
     }
 }

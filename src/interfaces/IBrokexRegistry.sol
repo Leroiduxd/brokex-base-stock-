@@ -30,6 +30,5 @@ interface IBrokexRegistry {
 
     // Centralized Oracle Views (single bytecode copy, 4 independent CL/TWAP modes per asset)
     function getRiskPrice18(address asset) external view returns (uint256);
-    function tryGetRiskPrice18(address asset) external view returns (bool ok, uint256 price18);
     function verifySwapExecution(address asset, uint256 execPrice18) external view;
 }

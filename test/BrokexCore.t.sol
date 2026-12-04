@@ -246,7 +246,7 @@ contract BrokexCoreTest is BaseTest {
 
         // Owner lowers maxShortBorrowBps to 10% -> current ratio (~45%) now exceeds cap
         vm.prank(owner);
-        registry.setAssetRiskParams(address(nvda), 10_000, 20_000, 20_000, 6000, 8500, 1500, 1000, 500);
+        registry.setAssetRiskParams(address(nvda), 10_000, 20_000, 20_000, 6000, 8500, 1500, 1000);
 
         // New short reverts, BUT closing existing short MUST SUCCEED
         vm.prank(shortTrader2);
@@ -346,7 +346,6 @@ contract BrokexCoreTest is BaseTest {
         longManager.liquidateLong(address(nvda), trader1, 0, 1, _dl());
 
         assertEq(longManager.getPosition(trader1, address(nvda)).shares, 0);
-        assertEq(vault.cumulativeRealizedLongBadDebt(), 0);
         // Remaining equity returned to trader (no liquidation penalty beyond normal close fee)
         assertGt(usdc.balanceOf(trader1), traderBefore);
         assertGe(vault.totalAssets(), vaultBefore);
@@ -372,11 +371,12 @@ contract BrokexCoreTest is BaseTest {
         assertLt(sh.healthFactorWad, 1e18);
 
         uint256 traderBefore = usdc.balanceOf(shortTrader1);
+        uint256 vaultBefore = vault.totalAssets();
         vm.prank(keeper);
         shortManager.liquidateShort(address(nvda), shortTrader1, 0, type(uint128).max, _dl());
 
         assertEq(shortManager.getPosition(shortTrader1, address(nvda)).sharesOwed, 0);
-        assertEq(vault.cumulativeRealizedShortBackstop(), 0);
+        assertEq(vault.totalAssets(), vaultBefore);
         assertGt(usdc.balanceOf(shortTrader1), traderBefore);
     }
 
@@ -390,17 +390,20 @@ contract BrokexCoreTest is BaseTest {
         // Severe gap crash to $50 -> value ~$665 < $1000 debt (~$335 bad debt!)
         _setNvdaPrice(50e18);
 
-        // Even BEFORE liquidation, Vault NAV reflects bounded credit provision!
-        uint256 navWithProvision = vault.totalAssets();
-        assertLt(navWithProvision, navBefore);
+        // Before liquidation, Vault NAV is independent of market prices (no estimated credit provisions)
+        assertEq(vault.totalAssets(), navBefore);
 
+        uint256 vaultUsdcBefore = usdc.balanceOf(address(vault));
+        uint256 debtBefore = longManager.totalLongDebtUsdc();
         vm.prank(keeper);
         longManager.liquidateLong(address(nvda), trader1, 0, 1, _dl());
 
-        uint256 badDebt = vault.cumulativeRealizedLongBadDebt();
-        assertGt(badDebt, 300e6);
+        uint256 recovered = usdc.balanceOf(address(vault)) - vaultUsdcBefore;
+        uint256 realizedShortfall = debtBefore - recovered;
+        assertGt(realizedShortfall, 300e6);
         assertEq(longManager.totalLongDebtUsdc(), 0);
-        assertApproxEqAbs(navBefore - vault.totalAssets(), badDebt, 5e6);
+        // Realized bad debt is reflected exactly once in NAV (no double deduction)
+        assertEq(navBefore - vault.totalAssets(), realizedShortfall);
     }
 
     // Test 19: Mauvaise dette short + backstop via LongManager + protection stricte de la réserve FIFO
@@ -438,12 +441,14 @@ contract BrokexCoreTest is BaseTest {
         vault.deposit(20_000e6, lp2);
 
         // Complete liquidation of remaining underwater shares now uses verified backstop via LongManager
+        uint256 vaultBeforeBackstop = usdc.balanceOf(address(vault));
         vm.prank(keeper);
         shortManager.liquidateShort(address(nvda), shortTrader1, 0, type(uint128).max, _dl());
 
         assertEq(shortManager.getPosition(shortTrader1, address(nvda)).sharesOwed, 0);
         assertEq(longManager.totalBorrowedShares(address(nvda)), 0);
-        assertGt(vault.cumulativeRealizedShortBackstop(), 900e6);
+        uint256 backstopPaid = vaultBeforeBackstop - usdc.balanceOf(address(vault));
+        assertGt(backstopPaid, 900e6);
         // FIFO reserve remained strictly intact and processable!
         assertGe(usdc.balanceOf(address(vault)), vault.queuedWithdrawalAssets());
     }

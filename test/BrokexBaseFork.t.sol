@@ -97,7 +97,6 @@ contract BrokexBaseForkTest is Test {
                 shortLiqMarginBps: 1500,
                 shortAprBps: 800,
                 maxShortBorrowBps: 5000,
-                provisionHaircutBps: 500,
                 maxLiquidationSlippageBps: 500,
                 assetDecimals: 8,
                 feedDecimals: 8,

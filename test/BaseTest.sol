@@ -124,7 +124,6 @@ abstract contract BaseTest is Test {
                 shortLiqMarginBps: 1500, // 15% maintenance margin
                 shortAprBps: 1000, // 10% fixed short APR
                 maxShortBorrowBps: 5000, // 50% short cap
-                provisionHaircutBps: 500, // 5% haircut
                 maxLiquidationSlippageBps: 500, // 5% max public liquidation/recall slippage
                 assetDecimals: 8,
                 feedDecimals: 8,

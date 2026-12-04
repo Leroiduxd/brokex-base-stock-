@@ -8,7 +8,7 @@ import {BrokexTypes} from "../src/libraries/BrokexTypes.sol";
 /// @notice Mandatory Tests 20 to 29 + ERC-4626 inflation attack protection (decimalsOffset = 3)
 ///         + FIFO blacklist fallback resilience.
 contract BrokexVaultAaveFeesTest is BaseTest {
-    // Test 20: Calcul de NAV (includes idle + Aave + long receivables + accrued interest - provisions;
+    // Test 20: Calcul de NAV (includes idle + Aave + long receivables + accrued interest;
     //         strictly excludes short collateral, short sale proceeds, short Aave yield, BROKEX revenue)
     function test_20_VaultNav_ExcludesShortCollateralAndBrokexRevenue() public {
         uint256 nav0 = vault.totalAssets();

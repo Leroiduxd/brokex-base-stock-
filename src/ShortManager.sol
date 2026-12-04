@@ -27,11 +27,9 @@ contract ShortManager is IUniswapV3SwapCallback, ReentrancyGuard {
     // Exact sum of all active short positions' collateralUsdc (trader principal strictly protected from revenue claims)
     uint256 public totalShortCollateralUsdc;
 
-    // Provisioning aggregates (O(1) per position update, O(N_assets) bounded)
-    uint256 public totalIndividualShortProvisionUsdc;
+    // Per-asset short accounting aggregates
     mapping(address => uint256) public totalAssetShortShares;
     mapping(address => uint256) public totalAssetShortCollateral;
-    mapping(address => uint256) public assetShortProvisionUsdc;
 
     mapping(address => mapping(address => BrokexTypes.ShortPosition)) private _positions;
 
@@ -193,7 +191,6 @@ contract ShortManager is IUniswapV3SwapCallback, ReentrancyGuard {
         registry.verifySwapExecution(p.asset, execPrice18);
 
         _recordShortOpen(p, cfg, openFee, usdcProceeds, sharesBorrowed, execPrice18);
-        _syncShortProvision(p.trader, p.asset, cfg);
     }
 
     function _recordShortOpen(
@@ -279,9 +276,6 @@ contract ShortManager is IUniswapV3SwapCallback, ReentrancyGuard {
         totalShortCollateralUsdc += amountUsdc;
         totalAssetShortCollateral[asset] += amountUsdc;
 
-        BrokexTypes.AssetConfig memory cfg = registry.getAssetConfig(asset);
-        _syncShortProvision(trader, asset, cfg);
-
         emit MarginAdded(trader, asset, false, amountUsdc);
     }
 
@@ -366,13 +360,6 @@ contract ShortManager is IUniswapV3SwapCallback, ReentrancyGuard {
         );
         if (keeperMaxIn > 0 && keeperMaxIn < protocolMaxIn) return keeperMaxIn;
         return uint128(protocolMaxIn);
-    }
-
-    function updateShortProvision(address asset, address trader) external nonReentrant {
-        BrokexTypes.ShortPosition storage pos = _positions[trader][asset];
-        _accruePosition(pos);
-        BrokexTypes.AssetConfig memory cfg = registry.getAssetConfig(asset);
-        _syncShortProvision(trader, asset, cfg);
     }
 
     /// @notice Permissionless Keeper rebalancing of ShortManager's independent Aave V4 USDC compartment.
@@ -525,32 +512,6 @@ contract ShortManager is IUniswapV3SwapCallback, ReentrancyGuard {
         return totalAssets > totalShortCollateralUsdc ? totalAssets - totalShortCollateralUsdc : 0;
     }
 
-    /// @notice Bounded O(N_assets) short credit provision for Vault NAV backstop prudence.
-    function totalShortProvisionUsdc() external view returns (uint256 totalProv) {
-        address[] memory assets = registry.getActiveAssets();
-        for (uint256 i = 0; i < assets.length; ++i) {
-            address a = assets[i];
-            uint256 indivProv = assetShortProvisionUsdc[a];
-            uint256 assetShares = totalAssetShortShares[a];
-            if (assetShares == 0) {
-                totalProv += indivProv;
-                continue;
-            }
-
-            BrokexTypes.AssetConfig memory cfg = registry.getAssetConfig(a);
-            (bool ok, uint256 price18) = registry.tryGetRiskPrice18(a);
-            uint256 aggProv = 0;
-            if (ok && price18 > 0) {
-                uint256 buyback = AerodromeLib.sharesToUsdcCeil(assetShares, price18, cfg.assetDecimals);
-                uint256 stressed =
-                    Math.mulDiv(buyback, BrokexTypes.BPS + cfg.provisionHaircutBps, BrokexTypes.BPS, Math.Rounding.Ceil);
-                uint256 assetCollat = totalAssetShortCollateral[a];
-                if (stressed > assetCollat) aggProv = stressed - assetCollat;
-            }
-            totalProv += Math.max(indivProv, aggProv);
-        }
-    }
-
     function getShortHealth(address trader, address asset) public view returns (BrokexTypes.ShortHealth memory h) {
         BrokexTypes.ShortPosition memory pos = _positions[trader][asset];
         if (pos.sharesOwed == 0) {
@@ -684,8 +645,6 @@ contract ShortManager is IUniswapV3SwapCallback, ReentrancyGuard {
                 isFull, usdcCost, collateralAllocated, interestDue, notionalReduction, backstopUsed, execPrice18
             )
         );
-
-        _syncShortProvision(p.trader, p.asset, cfg);
     }
 
     struct ShortSettleData {
@@ -853,31 +812,6 @@ contract ShortManager is IUniswapV3SwapCallback, ReentrancyGuard {
         }
         if (pos.sharesOwed > 0) {
             pos.lastAccrualTime = uint48(block.timestamp);
-        }
-    }
-
-    function _syncShortProvision(address trader, address asset, BrokexTypes.AssetConfig memory cfg) internal {
-        BrokexTypes.ShortPosition storage pos = _positions[trader][asset];
-        uint256 newProv = 0;
-
-        if (pos.sharesOwed > 0) {
-            (bool ok, uint256 price18) = registry.tryGetRiskPrice18(asset);
-            if (ok && price18 > 0) {
-                uint256 buyback = AerodromeLib.sharesToUsdcCeil(pos.sharesOwed, price18, cfg.assetDecimals);
-                uint256 stressed =
-                    Math.mulDiv(buyback, BrokexTypes.BPS + cfg.provisionHaircutBps, BrokexTypes.BPS, Math.Rounding.Ceil)
-                        + pos.accruedInterestUsdc;
-                if (stressed > pos.collateralUsdc) {
-                    newProv = stressed - pos.collateralUsdc;
-                }
-            }
-        }
-
-        uint256 oldProv = pos.lastProvisionUsdc;
-        if (newProv != oldProv) {
-            totalIndividualShortProvisionUsdc = totalIndividualShortProvisionUsdc - oldProv + newProv;
-            assetShortProvisionUsdc[asset] = assetShortProvisionUsdc[asset] - oldProv + newProv;
-            pos.lastProvisionUsdc = uint128(newProv);
         }
     }
 

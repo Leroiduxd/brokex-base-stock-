@@ -358,7 +358,7 @@ export const AdminPage: React.FC = () => {
               { label: 'Total Short Exposure', value: formatCompactUsd(exposureTotals.shortExp) },
               { label: 'Vault Utilization', value: formatPct(utilPct) },
               { label: 'Available Vault Liquidity', value: formatCompactUsd(availVaultLiq) },
-              { label: 'Total Credit Provisions', value: formatUsd(state.vault.totalCreditProvisionsUsdc, 0) },
+              { label: 'Outstanding Long Debt', value: formatUsd(state.vault.outstandingLongLoansUsdc, 0) },
               { label: 'Outstanding FIFO Withdrawals', value: formatUsd(queuedUsdc, 0) },
               { label: 'Total Protocol Revenue (Isolated)', value: formatUsd(totalProtocolRevenue, 0) },
             ].map((item) => (

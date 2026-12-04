@@ -17,10 +17,10 @@ library OracleLib {
     function tryGetChainlinkPrice18(BrokexTypes.AssetConfig memory cfg)
         internal
         view
-        returns (bool valid, bool stale, uint256 price18)
+        returns (bool valid, uint256 price18)
     {
         if (!cfg.chainlinkEnabled || cfg.chainlinkFeed == address(0)) {
-            return (false, false, 0);
+            return (false, 0);
         }
 
         try IChainlinkAggregator(cfg.chainlinkFeed).latestRoundData() returns (
@@ -28,11 +28,11 @@ library OracleLib {
         ) {
             // Invalid answer or uninitialized timestamp is NEVER considered a valid price
             if (answer <= 0 || updatedAt == 0 || answeredInRound < roundId || updatedAt > block.timestamp) {
-                return (false, false, 0);
+                return (false, 0);
             }
             // Stale Chainlink is ALWAYS ignored, never blocking
             if (block.timestamp - updatedAt > cfg.chainlinkMaxAge) {
-                return (false, true, 0);
+                return (false, 0);
             }
 
             uint256 raw = uint256(answer);
@@ -41,9 +41,9 @@ library OracleLib {
             } else {
                 price18 = raw / (10 ** (cfg.feedDecimals - 18));
             }
-            return (price18 > 0, false, price18);
+            return (price18 > 0, price18);
         } catch {
-            return (false, false, 0);
+            return (false, 0);
         }
     }
 
@@ -63,13 +63,13 @@ library OracleLib {
         if (execPrice18 == 0) revert BrokexTypes.SlippageExceeded();
         if (!cfg.chainlinkEnabled) return;
 
-        (bool valid,, uint256 clPrice18) = tryGetChainlinkPrice18(cfg);
+        (bool valid, uint256 clPrice18) = tryGetChainlinkPrice18(cfg);
         if (valid) {
             verifyDeviation(execPrice18, clPrice18, cfg.maxDeviationBps);
         }
     }
 
-    /// @notice Returns the authoritative risk price (1e18 USD per 1.0 stock) for liquidations, SL/TP, and provisions.
+    /// @notice Returns the authoritative risk price (1e18 USD per 1.0 stock) for liquidations and SL/TP.
     ///         Strictly follows the 4 configured modes (A/B/C/D).
     function getRiskPrice18(BrokexTypes.AssetConfig memory cfg) internal view returns (uint256 price18) {
         if (cfg.twapEnabled) {
@@ -81,7 +81,7 @@ library OracleLib {
 
             if (cfg.chainlinkEnabled) {
                 // Mode A: cross-check TWAP against Chainlink when Chainlink is valid and fresh
-                (bool clValid,, uint256 clPrice18) = tryGetChainlinkPrice18(cfg);
+                (bool clValid, uint256 clPrice18) = tryGetChainlinkPrice18(cfg);
                 if (clValid) {
                     verifyDeviation(twapPrice18, clPrice18, cfg.maxDeviationBps);
                 }
@@ -91,7 +91,7 @@ library OracleLib {
 
         if (cfg.chainlinkEnabled) {
             // Mode B (CL ON / TWAP OFF): use Chainlink when valid & fresh; if stale/invalid, fall back to spot
-            (bool clValid,, uint256 clPrice18) = tryGetChainlinkPrice18(cfg);
+            (bool clValid, uint256 clPrice18) = tryGetChainlinkPrice18(cfg);
             if (clValid) {
                 return clPrice18;
             }
@@ -99,22 +99,5 @@ library OracleLib {
 
         // Mode D (CL OFF / TWAP OFF) or Mode B fallback when Chainlink is stale/ignored: Aerodrome spot
         return AerodromeLib.getSpotPrice18(cfg.pool, cfg.usdcIsToken0, cfg.assetDecimals);
-    }
-
-    /// @notice Non-reverting variant used exclusively for conservative Vault NAV provision reads
-    ///         so an unavailable TWAP on an inactive pool never bricks LP deposits/views.
-    function tryGetRiskPrice18(BrokexTypes.AssetConfig memory cfg) internal view returns (bool ok, uint256 price18) {
-        if (cfg.twapEnabled) {
-            (bool twapOk, uint256 twapPrice18) = AerodromeLib.tryGetTwapPrice18(
-                cfg.pool, cfg.twapWindowSeconds, cfg.usdcIsToken0, cfg.assetDecimals
-            );
-            if (twapOk) return (true, twapPrice18);
-        }
-        if (cfg.chainlinkEnabled) {
-            (bool clValid,, uint256 clPrice18) = tryGetChainlinkPrice18(cfg);
-            if (clValid) return (true, clPrice18);
-        }
-        uint256 spot = AerodromeLib.getSpotPrice18(cfg.pool, cfg.usdcIsToken0, cfg.assetDecimals);
-        return (spot > 0, spot);
     }
 }

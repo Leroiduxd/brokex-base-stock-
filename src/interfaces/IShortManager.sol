@@ -36,7 +36,6 @@ interface IShortManager {
     // Views
     function getPosition(address trader, address asset) external view returns (BrokexTypes.ShortPosition memory);
     function getShortHealth(address trader, address asset) external view returns (BrokexTypes.ShortHealth memory);
-    function totalShortProvisionUsdc() external view returns (uint256);
     function claimableBrokexRevenue() external view returns (uint256);
     function aaveSuppliedAssets() external view returns (uint256);
 }

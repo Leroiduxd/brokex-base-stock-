@@ -256,11 +256,11 @@ contract BrokexRouter is ReentrancyGuard {
         BrokexTypes.Order storage order = orders[orderId];
         if (!order.active) revert BrokexTypes.OrderNotActive();
 
-        bool isExpired = order.expiry != 0 && block.timestamp > order.expiry;
-        bool isStale = _isStaleCloseOrder(order);
-
-        if (msg.sender != order.trader && !isExpired && !isStale) {
-            revert BrokexTypes.Unauthorized();
+        if (msg.sender != order.trader) {
+            bool isExpired = order.expiry != 0 && block.timestamp > order.expiry;
+            if (!isExpired && !_isStaleCloseOrder(order)) {
+                revert BrokexTypes.Unauthorized();
+            }
         }
 
         order.active = false;

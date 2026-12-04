@@ -309,20 +309,17 @@ export function createInitialDemoSnapshot(): DemoSnapshot {
     },
   ];
 
-  // Vault NAV = 920,000 + 1,680,000 + 2,310,000 - 60,000 = 4,850,000 USDC
-  // Share price = 4,850,000 / 4,658,086.82 = 1.041200 USDC / brkUSDC
+  // Vault NAV = 920,000 + 1,680,000 + 2,310,000 = 4,910,000 USDC
+  // Share price = 4,910,000 / 4,658,086.8229 = 1.054081 USDC / brkUSDC
   const vault: VaultState = {
     idleUsdc: 920_000,
     aaveSuppliedUsdc: 1_680_000,
     aaveHubUtilizationBps: 8038, // Verified Base Aave V4 Coinbase Stocks Hub snapshot
     outstandingLongLoansUsdc: 2_310_000,
-    totalCreditProvisionsUsdc: 60_000,
     totalSupplyShares: 4_658_086.8229,
     userBrkUsdcBalance: 12_500.0,
     userClaimableFallbackUsdc: 1_240.5,
     totalUnclaimedFallbackUsdc: 1_240.5,
-    cumulativeRealizedLongBadDebt: 0,
-    cumulativeRealizedShortBackstop: 0,
     withdrawalQueue: [
       {
         requestId: 14,

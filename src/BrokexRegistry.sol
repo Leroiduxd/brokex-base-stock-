@@ -151,14 +151,9 @@ contract BrokexRegistry is Ownable2Step {
         if (!isAssetRegistered[asset]) revert BrokexTypes.AssetNotRegistered();
         BrokexTypes.AssetConfig storage cfg = _assets[asset];
 
-        if (chainlinkEnabled) {
-            if (chainlinkFeed == address(0)) revert BrokexTypes.ZeroAddress();
-            if (chainlinkMaxAge < 60 || chainlinkMaxAge > 7 days) revert BrokexTypes.InvalidParameter();
-        }
-        if (twapEnabled) {
-            if (twapWindowSeconds < 60 || twapWindowSeconds > 3600) revert BrokexTypes.InvalidParameter();
-        }
-        if (maxDeviationBps < 10 || maxDeviationBps > 5000) revert BrokexTypes.InvalidParameter();
+        _validateOracleParams(
+            chainlinkFeed, chainlinkEnabled, twapEnabled, chainlinkMaxAge, maxDeviationBps, twapWindowSeconds
+        );
 
         cfg.chainlinkFeed = chainlinkFeed;
         cfg.chainlinkEnabled = chainlinkEnabled;
@@ -193,8 +188,7 @@ contract BrokexRegistry is Ownable2Step {
         uint16 longMaxLtvBps,
         uint16 longLiqLtvBps,
         uint16 shortLiqMarginBps,
-        uint16 maxShortBorrowBps,
-        uint16 provisionHaircutBps
+        uint16 maxShortBorrowBps
     ) external onlyOwner {
         if (!isAssetRegistered[asset]) revert BrokexTypes.AssetNotRegistered();
         _validateRiskBounds(
@@ -204,8 +198,7 @@ contract BrokexRegistry is Ownable2Step {
             longMaxLtvBps,
             longLiqLtvBps,
             shortLiqMarginBps,
-            maxShortBorrowBps,
-            provisionHaircutBps
+            maxShortBorrowBps
         );
         BrokexTypes.AssetConfig storage cfg = _assets[asset];
         cfg.minLeverageBps = minLeverageBps;
@@ -215,7 +208,6 @@ contract BrokexRegistry is Ownable2Step {
         cfg.longLiqLtvBps = longLiqLtvBps;
         cfg.shortLiqMarginBps = shortLiqMarginBps;
         cfg.maxShortBorrowBps = maxShortBorrowBps;
-        cfg.provisionHaircutBps = provisionHaircutBps;
 
         emit ParameterUpdated("ASSET_RISK_UPDATED", uint256(uint160(asset)));
     }
@@ -348,11 +340,6 @@ contract BrokexRegistry is Ownable2Step {
         return OracleLib.getRiskPrice18(_assets[asset]);
     }
 
-    function tryGetRiskPrice18(address asset) external view returns (bool ok, uint256 price18) {
-        if (!isAssetRegistered[asset]) return (false, 0);
-        return OracleLib.tryGetRiskPrice18(_assets[asset]);
-    }
-
     function verifySwapExecution(address asset, uint256 execPrice18) external view {
         if (!isAssetRegistered[asset]) revert BrokexTypes.AssetNotRegistered();
         OracleLib.verifySwapExecution(_assets[asset], execPrice18);
@@ -379,14 +366,14 @@ contract BrokexRegistry is Ownable2Step {
             revert BrokexTypes.InvalidParameter();
         }
 
-        if (cfg.chainlinkEnabled) {
-            if (cfg.chainlinkFeed == address(0)) revert BrokexTypes.ZeroAddress();
-            if (cfg.chainlinkMaxAge < 60 || cfg.chainlinkMaxAge > 7 days) revert BrokexTypes.InvalidParameter();
-        }
-        if (cfg.twapEnabled) {
-            if (cfg.twapWindowSeconds < 60 || cfg.twapWindowSeconds > 3600) revert BrokexTypes.InvalidParameter();
-        }
-        if (cfg.maxDeviationBps < 10 || cfg.maxDeviationBps > 5000) revert BrokexTypes.InvalidParameter();
+        _validateOracleParams(
+            cfg.chainlinkFeed,
+            cfg.chainlinkEnabled,
+            cfg.twapEnabled,
+            cfg.chainlinkMaxAge,
+            cfg.maxDeviationBps,
+            cfg.twapWindowSeconds
+        );
         if (cfg.maxLiquidationSlippageBps < 10 || cfg.maxLiquidationSlippageBps > 5000) {
             revert BrokexTypes.InvalidParameter();
         }
@@ -399,14 +386,31 @@ contract BrokexRegistry is Ownable2Step {
             cfg.longMaxLtvBps,
             cfg.longLiqLtvBps,
             cfg.shortLiqMarginBps,
-            cfg.maxShortBorrowBps,
-            cfg.provisionHaircutBps
+            cfg.maxShortBorrowBps
         );
 
         out = cfg;
         out.usdcIsToken0 = usdcIs0;
         out.assetDecimals = IERC20Metadata(asset).decimals();
         out.feedDecimals = cfg.chainlinkFeed == address(0) ? 0 : IChainlinkAggregator(cfg.chainlinkFeed).decimals();
+    }
+
+    function _validateOracleParams(
+        address chainlinkFeed,
+        bool chainlinkEnabled,
+        bool twapEnabled,
+        uint32 chainlinkMaxAge,
+        uint16 maxDeviationBps,
+        uint32 twapWindowSeconds
+    ) internal pure {
+        if (chainlinkEnabled) {
+            if (chainlinkFeed == address(0)) revert BrokexTypes.ZeroAddress();
+            if (chainlinkMaxAge < 60 || chainlinkMaxAge > 7 days) revert BrokexTypes.InvalidParameter();
+        }
+        if (twapEnabled) {
+            if (twapWindowSeconds < 60 || twapWindowSeconds > 3600) revert BrokexTypes.InvalidParameter();
+        }
+        if (maxDeviationBps < 10 || maxDeviationBps > 5000) revert BrokexTypes.InvalidParameter();
     }
 
     function _validateRiskBounds(
@@ -416,13 +420,12 @@ contract BrokexRegistry is Ownable2Step {
         uint16 longMaxLtv,
         uint16 longLiqLtv,
         uint16 shortLiqMargin,
-        uint16 maxShortBorrow,
-        uint16 provisionHaircut
+        uint16 maxShortBorrow
     ) internal pure {
         if (
             minLev < BrokexTypes.BPS || maxLongLev < minLev || maxLongLev > 50_000 || maxShortLev < minLev
                 || maxShortLev > 50_000 || longMaxLtv == 0 || longMaxLtv >= longLiqLtv || longLiqLtv > 9500
-                || shortLiqMargin < 500 || shortLiqMargin > 5000 || maxShortBorrow > 9000 || provisionHaircut > 3000
+                || shortLiqMargin < 500 || shortLiqMargin > 5000 || maxShortBorrow > 9000
         ) {
             revert BrokexTypes.InvalidParameter();
         }

@@ -34,7 +34,6 @@ library BrokexTypes {
         uint16 shortLiqMarginBps;
         uint16 shortAprBps;
         uint16 maxShortBorrowBps;
-        uint16 provisionHaircutBps;
         uint16 maxLiquidationSlippageBps;
         uint8 assetDecimals;
         uint8 feedDecimals;
@@ -73,7 +72,6 @@ library BrokexTypes {
         uint128 shares;
         uint128 debtShares;
         uint128 reservedCloseShares;
-        uint128 lastProvisionUsdc;
         uint64 positionEpoch;
     }
 
@@ -89,7 +87,6 @@ library BrokexTypes {
         uint128 debtNotionalUsdc;
         uint128 accruedInterestUsdc;
         uint128 reservedCloseShares;
-        uint128 lastProvisionUsdc;
         uint64 positionEpoch;
         uint48 lastAccrualTime;
         uint16 aprBps;
@@ -158,11 +155,9 @@ library BrokexTypes {
     error PendingCloseNotExpired();
     error InvalidCallback();
     error TwapUnavailable();
-    error InvalidChainlinkPrice();
     error OracleDeviationTooHigh();
     error OrderNotActive();
     error OrderExpired();
-    error OrderNotExpired();
     error OrderConditionNotMet();
     error OrderStaleEpoch();
     error QueueNotEmpty();

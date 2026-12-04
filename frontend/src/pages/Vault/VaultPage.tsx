@@ -17,6 +17,7 @@ import {
   calculateAvailableLiquidityForNewLongs,
   calculateQueuedWithdrawalAssets,
   calculateSharePrice,
+  calculateVaultGrossAssets,
   calculateVaultNav,
   calculateVaultUtilizationPct,
   canInstantWithdraw,
@@ -51,7 +52,7 @@ export const VaultPage: React.FC = () => {
 
   const vault = state.vault;
   const nav = calculateVaultNav(vault);
-  const grossAssets = vault.idleUsdc + vault.aaveSuppliedUsdc + vault.outstandingLongLoansUsdc;
+  const grossAssets = calculateVaultGrossAssets(vault);
   const sharePrice = calculateSharePrice(vault);
   const utilizationPct = calculateVaultUtilizationPct(vault);
   const availableLiq = calculateAvailableLiquidityForNewLongs(vault);
@@ -79,12 +80,9 @@ export const VaultPage: React.FC = () => {
   const queueStats = useMemo(() => {
     const totalOriginal = vault.withdrawalQueue.reduce((s, q) => s + q.originalUsdcEstimate, 0);
     const totalProcessed = vault.withdrawalQueue.reduce((s, q) => s + q.usdcPaid, 0);
-    const remainingDemand = vault.withdrawalQueue
-      .filter((q) => q.status === 'PENDING' || q.status === 'PARTIALLY_FILLED')
-      .reduce((s, q) => s + q.sharesRemaining * sharePrice, 0);
     const progressPct = totalOriginal > 0 ? Math.min(100, (totalProcessed / totalOriginal) * 100) : 100;
-    return { totalOriginal, totalProcessed, remainingDemand, progressPct };
-  }, [vault.withdrawalQueue, sharePrice]);
+    return { totalOriginal, totalProcessed, remainingDemand: pendingWithdrawalsUsdc, progressPct };
+  }, [vault.withdrawalQueue, pendingWithdrawalsUsdc]);
 
   const depositNum = Math.max(0, Number(depositInput) || 0);
   const estMintedShares = sharePrice > 0 ? depositNum / sharePrice : 0;
@@ -187,7 +185,7 @@ export const VaultPage: React.FC = () => {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         {[
           { label: t('vault.tvl'), value: formatCompactUsd(grossAssets), sub: 'Gross LP assets' },
-          { label: t('vault.nav'), value: formatCompactUsd(nav), sub: 'Net of provisions' },
+          { label: t('vault.nav'), value: formatCompactUsd(nav), sub: 'Idle + Aave + Long Debt' },
           {
             label: t('vault.sharePrice'),
             value: `$${sharePrice.toFixed(4)}`,
@@ -268,29 +266,6 @@ export const VaultPage: React.FC = () => {
                   </div>
                 </div>
               ))}
-
-              {/* Credit Provisions — Explicitly displayed as a NAV Deduction, NOT a positive asset */}
-              <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-2.5">
-                  <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-sm bg-[var(--negative)]" />
-                  <div>
-                    <div className="text-xs font-semibold text-[var(--negative)]">
-                      {t('vault.creditProvisions')}
-                    </div>
-                    <div className="text-[11px] text-[var(--text-muted)]">
-                      Bounded per-asset prudent deduction reducing NAV for undercollateralized risk. Not counted as positive capital.
-                    </div>
-                  </div>
-                </div>
-                <div className="text-right font-mono-num">
-                  <div className="text-xs font-semibold text-[var(--negative)]">
-                    −{formatUsd(vault.totalCreditProvisionsUsdc, 0)}
-                  </div>
-                  <div className="text-[11px] text-[var(--text-muted)]">
-                    −{formatPct((vault.totalCreditProvisionsUsdc / Math.max(1, grossAssets)) * 100)}
-                  </div>
-                </div>
-              </div>
             </div>
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs">

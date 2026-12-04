@@ -24,7 +24,8 @@
 | 15 | Rappel de shorts + `PendingLongClose` irrévocable & expiration | `BrokexCore.t.sol::test_15_ShortRecall_And_PendingLongClose` & `test_15b` | ✅ PASS |
 | 16 | Liquidation long | `BrokexCore.t.sol::test_16_LiquidateLong` | ✅ PASS |
 | 17 | Liquidation short | `BrokexCore.t.sol::test_17_LiquidateShort` | ✅ PASS |
-| 18 | Mauvaise dette long + provisionnement NAV | `BrokexCore.t.sol::test_18_LongBadDebt` | ✅ PASS |
+| 18 | Mauvaise dette long (perte réalisée unique dans NAV) | `BrokexCore.t.sol::test_18_LongBadDebt` | ✅ PASS |
+| A–I | Modèle NAV sans provisions (indépendance prix/oracles, bad debt exact, Aave, FIFO, ERC-4626) | `BrokexNavModel.t.sol::test_NavA..I` | ✅ PASS |
 | 19 | Mauvaise dette short + backstop partiel protégeant FIFO | `BrokexCore.t.sol::test_19_ShortBadDebt_BackstopProtectsFifo` | ✅ PASS |
 | 20 | Calcul de NAV (exclusion stricte garanties shorts & BROKEX) | `BrokexVaultAaveFees.t.sol::test_20_VaultNav_ExcludesShortCollateralAndBrokexRevenue` | ✅ PASS |
 | 21 | Intérêts longs (index global, courbe kinked) | `BrokexVaultAaveFees.t.sol::test_21_LongInterestAccrual` | ✅ PASS |

@@ -72,7 +72,6 @@ contract BrokexFuzzTest is BaseTest {
         assertEq(nvda.balanceOf(address(longManager)), longPhysicalBefore);
         assertEq(shortManager.totalShortCollateralUsdc(), 0);
         // Zero bad debt in [80, 190] range -> Vault NAV unaffected by short closing
-        assertEq(vault.cumulativeRealizedShortBackstop(), 0);
         assertGe(vault.totalAssets() + 10, navBeforeClose);
     }
 }

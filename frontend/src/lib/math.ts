@@ -10,13 +10,19 @@ import {
 const { BPS } = PROTOCOL_CONSTANTS;
 
 /**
+ * Exact BrokexVault gross assets (idle + Aave V4 Vault compartment + outstanding Long receivables).
+ */
+export function calculateVaultGrossAssets(vault: VaultState): number {
+  return vault.idleUsdc + vault.aaveSuppliedUsdc + vault.outstandingLongLoansUsdc;
+}
+
+/**
  * Exact BrokexVault.totalAssets() NAV formula:
- * NAV = max(0, idleUsdc + aaveSuppliedUsdc + outstandingLongLoansUsdc - totalCreditProvisionsUsdc)
- * Strictly excludes ShortManager collateral, ShortManager Aave yield, and BROKEX fee revenue.
+ * NAV = idleUsdc + aaveSuppliedUsdc + outstandingLongLoansUsdc
+ * Strictly excludes ShortManager collateral, ShortManager Aave yield, unclaimed fallback USDC, and BROKEX fee revenue.
  */
 export function calculateVaultNav(vault: VaultState): number {
-  const gross = vault.idleUsdc + vault.aaveSuppliedUsdc + vault.outstandingLongLoansUsdc;
-  return Math.max(0, gross - vault.totalCreditProvisionsUsdc);
+  return Math.max(0, calculateVaultGrossAssets(vault));
 }
 
 /**
@@ -30,7 +36,7 @@ export function calculateSharePrice(vault: VaultState): number {
 }
 
 export function calculateVaultUtilizationPct(vault: VaultState): number {
-  const gross = vault.idleUsdc + vault.aaveSuppliedUsdc + vault.outstandingLongLoansUsdc;
+  const gross = calculateVaultGrossAssets(vault);
   if (gross <= 0) return 0;
   return Math.min(100, (vault.outstandingLongLoansUsdc / gross) * 100);
 }

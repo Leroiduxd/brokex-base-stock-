@@ -47,7 +47,6 @@ interface ILongManager {
     function accrueLongInterest() external returns (uint256 newIndex);
     function previewLongDebtIndex() external view returns (uint256);
     function totalLongDebtUsdc() external view returns (uint256);
-    function totalCreditProvisionUsdc() external view returns (uint256);
     function getPosition(address trader, address asset) external view returns (BrokexTypes.LongPosition memory);
     function getLongHealth(address trader, address asset) external view returns (BrokexTypes.LongHealth memory);
     function availableSharesForShort(address asset) external view returns (uint256);

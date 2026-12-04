@@ -58,7 +58,7 @@ Seul contrat recevant `USDC.approve(...)` de la part des traders. Aucun Manager 
 - **File FIFO** :
   - `requestRedeem(shares)` — Transfère `brkUSDC` au Vault sans brûler les parts (elles continuent à participer aux gains/pertes jusqu'au paiement).
   - `processWithdrawals(maxRequests)` — Keeper public, borné (`<= 50`), paiement total ou partiel strictement en tête de file, fallback pull (`claimWithdrawal()`) si le destinataire est blacklisté USDC.
-- **Prêts & Backstop (`onlyLongManager`)** : `borrowForLong`, `repayFromLong`, `depositLpFee`, `coverShortDeficit` (ne touche **jamais** la réserve FIFO).
+- **Prêts & Backstop (`onlyLongManager`)** : `borrowForLong`, `depositLpFee`, `coverShortDeficit` (ne touche **jamais** la réserve FIFO).
 - **Aave V4** : `rebalanceAave()`, `withdrawFromAaveOnDisable()`.
 
 ---

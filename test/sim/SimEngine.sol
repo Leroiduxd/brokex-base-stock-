@@ -67,10 +67,8 @@ abstract contract SimEngine is Test {
         uint256 shortUsdc;
         uint256 routerUsdc;
         uint256 totalLongDebtShares;
-        uint256 totalLongProvision;
         uint256 longRevenue;
         uint256 totalShortCollat;
-        uint256 totalShortProv;
     }
 
     MockERC20 internal usdc;
@@ -230,7 +228,6 @@ abstract contract SimEngine is Test {
                 shortLiqMarginBps: 1500,
                 shortAprBps: 1000,
                 maxShortBorrowBps: 5000,
-                provisionHaircutBps: 500,
                 maxLiquidationSlippageBps: 500,
                 assetDecimals: dec_,
                 feedDecimals: 8,
@@ -322,10 +319,8 @@ abstract contract SimEngine is Test {
         s.shortUsdc = usdc.balanceOf(address(shortManager));
         s.routerUsdc = usdc.balanceOf(address(router));
         s.totalLongDebtShares = longManager.totalLongDebtShares();
-        s.totalLongProvision = longManager.totalLongProvisionUsdc();
         s.longRevenue = longManager.brokexAccruedRevenue();
         s.totalShortCollat = shortManager.totalShortCollateralUsdc();
-        s.totalShortProv = shortManager.totalIndividualShortProvisionUsdc();
     }
 
     function _assertSnapshotUnchanged(StateSnapshot memory a) internal {
@@ -334,8 +329,7 @@ abstract contract SimEngine is Test {
             && a.totalQueuedShares == b.totalQueuedShares && a.queueHead == b.queueHead && a.queueTail == b.queueTail
             && a.vaultUsdc == b.vaultUsdc && a.longUsdc == b.longUsdc && a.shortUsdc == b.shortUsdc
             && a.routerUsdc == b.routerUsdc && a.totalLongDebtShares == b.totalLongDebtShares
-            && a.totalLongProvision == b.totalLongProvision && a.longRevenue == b.longRevenue
-            && a.totalShortCollat == b.totalShortCollat && a.totalShortProv == b.totalShortProv;
+            && a.longRevenue == b.longRevenue && a.totalShortCollat == b.totalShortCollat;
         if (!same) stats.partialRevertMutations++;
     }
 
@@ -986,21 +980,14 @@ abstract contract SimEngine is Test {
     struct AssetSums {
         uint256 shares;
         uint256 debtShares;
-        uint256 longProv;
         uint256 shortShares;
         uint256 shortCollat;
-        uint256 shortProv;
     }
-
-    uint256 internal _lastIndepProvisionUsdc;
 
     function _checkLongAndShortAccounting() internal {
         uint256 sumTotalDebtShares = 0;
-        uint256 sumTotalLongProv = 0;
         uint256 sumTotalShortCollat = 0;
-        uint256 sumTotalShortProv = 0;
         uint256 sumIndivLongDebtUsdc = 0;
-        uint256 indepProv = 0;
         uint256 idx = longManager.previewLongDebtIndex();
 
         for (uint256 aIdx = 0; aIdx < assets.length; ++aIdx) {
@@ -1012,7 +999,6 @@ abstract contract SimEngine is Test {
                 if (lpPos.reservedCloseShares > lpPos.shares) _flagViolation(9);
                 s.shares += lpPos.shares;
                 s.debtShares += lpPos.debtShares;
-                s.longProv += lpPos.lastProvisionUsdc;
                 if (lpPos.debtShares > 0) {
                     sumIndivLongDebtUsdc += Math.mulDiv(lpPos.debtShares, idx, RAY, Math.Rounding.Ceil);
                 }
@@ -1021,30 +1007,19 @@ abstract contract SimEngine is Test {
                 if (spPos.reservedCloseShares > spPos.sharesOwed) _flagViolation(9);
                 s.shortShares += spPos.sharesOwed;
                 s.shortCollat += spPos.collateralUsdc;
-                s.shortProv += spPos.lastProvisionUsdc;
             }
 
             if (s.shares != longManager.totalLongShares(a)) _flagViolation(10);
-            if (s.debtShares != longManager.totalAssetLongDebtShares(a)) _flagViolation(11);
-            if (s.longProv != longManager.assetLongProvisionUsdc(a)) _flagViolation(12);
             if (s.shortShares != shortManager.totalAssetShortShares(a)) _flagViolation(13);
             if (s.shortShares != longManager.totalBorrowedShares(a)) _flagViolation(14);
             if (s.shortCollat != shortManager.totalAssetShortCollateral(a)) _flagViolation(15);
-            if (s.shortProv != shortManager.assetShortProvisionUsdc(a)) _flagViolation(16);
-
-            indepProv += _computeAssetIndepProv(a, idx, s);
 
             sumTotalDebtShares += s.debtShares;
-            sumTotalLongProv += s.longProv;
             sumTotalShortCollat += s.shortCollat;
-            sumTotalShortProv += s.shortProv;
         }
-        _lastIndepProvisionUsdc = indepProv;
 
         if (sumTotalDebtShares != longManager.totalLongDebtShares()) _flagViolation(17);
-        if (sumTotalLongProv != longManager.totalLongProvisionUsdc()) _flagViolation(18);
         if (sumTotalShortCollat != shortManager.totalShortCollateralUsdc()) _flagViolation(19);
-        if (sumTotalShortProv != shortManager.totalIndividualShortProvisionUsdc()) _flagViolation(20);
 
         uint256 globalLongDebtUsdc = longManager.totalLongDebtUsdc();
         uint256 debtGap = sumIndivLongDebtUsdc > globalLongDebtUsdc
@@ -1053,39 +1028,14 @@ abstract contract SimEngine is Test {
         if (debtGap > stats.maxIndivVsGlobalDebtGap) stats.maxIndivVsGlobalDebtGap = debtGap;
     }
 
-    function _computeAssetIndepProv(address a, uint256 idx, AssetSums memory s) internal view returns (uint256 prov) {
-        BrokexTypes.AssetConfig memory cfg = registry.getAssetConfig(a);
-        (bool ok, uint256 price18) =
-            AerodromeLib.tryGetTwapPrice18(cfg.pool, cfg.twapWindowSeconds, cfg.usdcIsToken0, cfg.assetDecimals);
-
-        uint256 aggLong = 0;
-        if (s.debtShares > 0 && ok && price18 > 0) {
-            uint256 assetDebtUsdc = Math.mulDiv(s.debtShares, idx, RAY, Math.Rounding.Ceil);
-            uint256 grossVal = AerodromeLib.sharesToUsdc(s.shares, price18, cfg.assetDecimals);
-            uint256 netVal = Math.mulDiv(grossVal, BPS - cfg.provisionHaircutBps, BPS);
-            if (assetDebtUsdc > netVal) aggLong = assetDebtUsdc - netVal;
-        }
-        prov += Math.max(s.longProv, aggLong);
-
-        uint256 aggShort = 0;
-        if (s.shortShares > 0 && ok && price18 > 0) {
-            uint256 buyback = AerodromeLib.sharesToUsdcCeil(s.shortShares, price18, cfg.assetDecimals);
-            uint256 stressed = Math.mulDiv(buyback, BPS + cfg.provisionHaircutBps, BPS, Math.Rounding.Ceil);
-            if (stressed > s.shortCollat) aggShort = stressed - s.shortCollat;
-        }
-        prov += Math.max(s.shortProv, aggShort);
-    }
-
     function _checkNavAndLpProtection() internal {
-        // Fully independent NAV calculation (idle, Aave, long debt, and recomputed credit provisions)
+        // Authoritative provision-free NAV: Idle USDC (excl. unclaimed) + Aave Supplied + Outstanding Long Debt
         uint256 indepIdle = usdc.balanceOf(address(vault)) - vault.totalUnclaimedUsdc();
         uint256 indepAave = aaveSpoke.getUserSuppliedAssets(7, address(vault));
         uint256 debtShares = longManager.totalLongDebtShares();
         uint256 idx = longManager.previewLongDebtIndex();
         uint256 indepDebt = debtShares == 0 ? 0 : Math.mulDiv(debtShares, idx, RAY, Math.Rounding.Floor);
-        uint256 prov = _lastIndepProvisionUsdc;
-        uint256 gross = indepIdle + indepAave + indepDebt;
-        uint256 indepNav = gross > prov ? gross - prov : 0;
+        uint256 indepNav = indepIdle + indepAave + indepDebt;
 
         uint256 contractNav = vault.totalAssets();
         uint256 navGap = indepNav > contractNav ? indepNav - contractNav : contractNav - indepNav;

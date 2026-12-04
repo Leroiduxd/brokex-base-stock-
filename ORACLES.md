@@ -4,7 +4,7 @@
 
 ## 1. Architecture oracle centralisée
 
-Toute la logique oracle réside dans `src/libraries/OracleLib.sol` et `src/libraries/AerodromeLib.sol`, exposée en point unique par `BrokexRegistry` (`getRiskPrice18`, `tryGetRiskPrice18`, `verifySwapExecution`).
+Toute la logique oracle réside dans `src/libraries/OracleLib.sol` et `src/libraries/AerodromeLib.sol`, exposée en point unique par `BrokexRegistry` (`getRiskPrice18`, `verifySwapExecution`). La NAV du Vault (`BrokexVault.totalAssets()`) ne dépend plus d'aucun appel oracle.
 
 - **Source d'exécution** : pools Aerodrome Slipstream CL appelées directement via `pool.swap(...)` (Exact Input et Exact Output natifs).
 - **TWAP on-chain natif** : calculé directement depuis `pool.observe([twapWindowSeconds, 0])` sans aucune API externe ni Keeper dédié.
@@ -27,7 +27,7 @@ Toute la logique oracle réside dans `src/libraries/OracleLib.sol` et `src/libra
 
 ## 3. Matrice des 4 configurations possibles
 
-| Mode | `chainlinkEnabled` | `twapEnabled` | Prix de risque (`getRiskPrice18` : Liquidations, SL/TP, Provisions) | Vérification d'exécution Swap (`verifySwapExecution`) |
+| Mode | `chainlinkEnabled` | `twapEnabled` | Prix de risque (`getRiskPrice18` : Liquidations, SL/TP) | Vérification d'exécution Swap (`verifySwapExecution`) |
 |---|:---:|:---:|---|---|
 | **A** | ON | ON | TWAP **obligatoire** (revert `TwapUnavailable` si absent) + contrôle de déviation `maxDeviationBps` contre Chainlink si Chainlink est valide et frais (Chainlink périmé ignoré). | Contrôle de déviation `execPrice` vs Chainlink si valide et frais (pas de TWAP systématique sur Market ; Chainlink périmé ignoré). |
 | **B** | ON | OFF | Chainlink utilisé si valide et frais ; si périmé (`> chainlinkMaxAge`) ou non valide, ignoré → prix spot Aerodrome `slot0`. | Contrôle de déviation `execPrice` vs Chainlink si valide et frais ; si périmé, ignoré. |

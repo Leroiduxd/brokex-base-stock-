@@ -100,20 +100,22 @@ forge test --match-contract DeployBaseMainnetTest --fork-url "$BASE_RPC_URL" --g
 
 ### Étape 2 — Simulation complète à blanc (`DRY-RUN`, aucune transaction envoyée)
 ```bash
-# Simulation complète avec rejeu exact des 11 transactions core :
+# Simulation complète avec rejeu exact des 11 transactions core (compatible --ledger --sender) :
 forge script script/DeployBaseMainnet.s.sol:DeployBaseMainnet \
   --sig "runCoreOnly()" \
   --rpc-url "$BASE_RPC_URL" \
+  --sender "$OWNER_ADDRESS" \
   --gas-limit 18446744073709551615 -vv
 
 # Simulation complète de bout en bout (incluant registerAsset(NVDAc) via shim revm local) :
 forge script script/DeployBaseMainnet.s.sol:DeployBaseMainnet \
   --rpc-url "$BASE_RPC_URL" \
+  --sender "$OWNER_ADDRESS" \
   --gas-limit 18446744073709551615 \
   --skip-simulation -vv
 ```
 
-### Étape 3 — Déploiement réel sur Base Mainnet (uniquement après validation explicite)
+### Étape 3 — Déploiement réel sur Base Mainnet avec Ledger (`--ledger --sender`)
 
 #### Option recommandée (2 étapes : rejeu simulé sur le Core + enregistrement NVDAc)
 ```bash
@@ -121,10 +123,9 @@ forge script script/DeployBaseMainnet.s.sol:DeployBaseMainnet \
 forge script script/DeployBaseMainnet.s.sol:DeployBaseMainnet \
   --sig "runCoreOnly()" \
   --rpc-url "$BASE_RPC_URL" \
+  --ledger --sender "$OWNER_ADDRESS" \
   --gas-limit 18446744073709551615 \
-  --broadcast \
-  --verify \
-  --etherscan-api-key "$BASESCAN_API_KEY"
+  --broadcast --verify --etherscan-api-key "$BASESCAN_API_KEY"
 
 # Récupérer les 5 adresses depuis broadcast/DeployBaseMainnet.s.sol/8453/runCoreOnly-latest.json
 # puis les renseigner dans .env : EXISTING_REGISTRY, EXISTING_VAULT, EXISTING_ROUTER, EXISTING_LONG_MANAGER, EXISTING_SHORT_MANAGER
@@ -134,20 +135,20 @@ set -a && source .env && set +a
 forge script script/DeployBaseMainnet.s.sol:DeployBaseMainnet \
   --sig "runRegisterNvdacOnly()" \
   --rpc-url "$BASE_RPC_URL" \
+  --ledger --sender "$OWNER_ADDRESS" \
   --gas-limit 18446744073709551615 \
   --skip-simulation \
   --broadcast
 ```
 
-#### Option alternative (1 commande)
+#### Option alternative (1 commande Ledger)
 ```bash
 forge script script/DeployBaseMainnet.s.sol:DeployBaseMainnet \
   --rpc-url "$BASE_RPC_URL" \
+  --ledger --sender "$OWNER_ADDRESS" \
   --gas-limit 18446744073709551615 \
   --skip-simulation \
-  --broadcast \
-  --verify \
-  --etherscan-api-key "$BASESCAN_API_KEY"
+  --broadcast --verify --etherscan-api-key "$BASESCAN_API_KEY"
 ```
 
 ---

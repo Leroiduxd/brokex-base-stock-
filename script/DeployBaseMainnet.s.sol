@@ -75,33 +75,16 @@ contract DeployBaseMainnet is Script {
     error ResumeMismatch(string contractName, address existingAddr);
     error VerificationFailed(string check);
 
-    /// @notice Main CLI entrypoint (`forge script script/DeployBaseMainnet.s.sol --rpc-url ...`).
+    /// @notice Main CLI entrypoint (`forge script script/DeployBaseMainnet.s.sol --rpc-url ... --ledger --sender $OWNER_ADDRESS`).
     function run() external returns (DeployedContracts memory deployed) {
-        uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
-        address signer = vm.addr(deployerPrivateKey);
-
-        DeployParams memory p = DeployParams({
-            owner: vm.envAddress("OWNER_ADDRESS"),
-            treasury: vm.envAddress("TREASURY_ADDRESS"),
-            keeper: vm.envAddress("KEEPER_ADDRESS"),
-            usdc: BASE_USDC,
-            nvdac: BASE_NVDAC,
-            nvdacPool: BASE_NVDAC_POOL,
-            chainlinkNvdaFeed: BASE_CL_NVDA_24_7,
-            existingRegistry: vm.envOr("EXISTING_REGISTRY", address(0)),
-            existingVault: vm.envOr("EXISTING_VAULT", address(0)),
-            existingRouter: vm.envOr("EXISTING_ROUTER", address(0)),
-            existingLongManager: vm.envOr("EXISTING_LONG_MANAGER", address(0)),
-            existingShortManager: vm.envOr("EXISTING_SHORT_MANAGER", address(0))
-        });
-
+        DeployParams memory p = _loadEnvParams();
         if (block.chainid != BASE_CHAIN_ID) revert WrongChainId(block.chainid, BASE_CHAIN_ID);
-        if (signer != p.owner) revert SignerOwnerMismatch(signer, p.owner);
+        if (msg.sender != p.owner) revert SignerOwnerMismatch(msg.sender, p.owner);
 
         _installLocalPredeployShimIfNeeded(p.nvdac);
         _preflightValidate(p);
 
-        vm.startBroadcast(deployerPrivateKey);
+        vm.startBroadcast(p.owner);
         deployed = _deployAndConfigure(p, true);
         vm.stopBroadcast();
 
@@ -112,12 +95,9 @@ contract DeployBaseMainnet is Script {
     /// @notice Two-step alternative (Step 1): deploys all 5 contracts, wires Registry, sets Fee/Rate/Aave=OFF,
     ///         WITHOUT calling registerAsset(NVDAc) so Foundry's full on-chain replay simulation succeeds cleanly.
     function runCoreOnly() external returns (DeployedContracts memory deployed) {
-        uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
-        address signer = vm.addr(deployerPrivateKey);
-
         DeployParams memory p = _loadEnvParams();
         if (block.chainid != BASE_CHAIN_ID) revert WrongChainId(block.chainid, BASE_CHAIN_ID);
-        if (signer != p.owner) revert SignerOwnerMismatch(signer, p.owner);
+        if (msg.sender != p.owner) revert SignerOwnerMismatch(msg.sender, p.owner);
 
         // Validate non-0xef targets directly on fork
         if (p.usdc.code.length == 0 || IERC20Metadata(p.usdc).decimals() != 6) {
@@ -125,7 +105,7 @@ contract DeployBaseMainnet is Script {
         }
         if (p.nvdac.code.length == 0) revert InvalidExternalContract(p.nvdac, "NVDAc has no bytecode");
 
-        vm.startBroadcast(deployerPrivateKey);
+        vm.startBroadcast(p.owner);
         deployed = _deployAndConfigure(p, false);
         vm.stopBroadcast();
 
@@ -137,12 +117,9 @@ contract DeployBaseMainnet is Script {
     ///         Note: Base Mainnet NVDAc (`0xb200...08C`) uses a 0xef native predeploy sentinel, so when broadcasting
     ///         Step 2 via Foundry 0.3.0 pass `--skip-simulation` after verifying `cast call $NVDAC "decimals()(uint8)"` == 8.
     function runRegisterNvdacOnly() external returns (DeployedContracts memory deployed) {
-        uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
-        address signer = vm.addr(deployerPrivateKey);
-
         DeployParams memory p = _loadEnvParams();
         if (block.chainid != BASE_CHAIN_ID) revert WrongChainId(block.chainid, BASE_CHAIN_ID);
-        if (signer != p.owner) revert SignerOwnerMismatch(signer, p.owner);
+        if (msg.sender != p.owner) revert SignerOwnerMismatch(msg.sender, p.owner);
         if (
             p.existingRegistry == address(0) || p.existingVault == address(0) || p.existingRouter == address(0)
                 || p.existingLongManager == address(0) || p.existingShortManager == address(0)
@@ -153,7 +130,7 @@ contract DeployBaseMainnet is Script {
         _installLocalPredeployShimIfNeeded(p.nvdac);
         _preflightValidate(p);
 
-        vm.startBroadcast(deployerPrivateKey);
+        vm.startBroadcast(p.owner);
         deployed = _deployAndConfigure(p, true);
         vm.stopBroadcast();
 
@@ -171,10 +148,11 @@ contract DeployBaseMainnet is Script {
     }
 
     function _loadEnvParams() internal view returns (DeployParams memory p) {
+        address ownerAddr = vm.envAddress("OWNER_ADDRESS");
         p = DeployParams({
-            owner: vm.envAddress("OWNER_ADDRESS"),
-            treasury: vm.envAddress("TREASURY_ADDRESS"),
-            keeper: vm.envAddress("KEEPER_ADDRESS"),
+            owner: ownerAddr,
+            treasury: vm.envOr("TREASURY_ADDRESS", ownerAddr),
+            keeper: vm.envOr("KEEPER_ADDRESS", address(0)),
             usdc: BASE_USDC,
             nvdac: BASE_NVDAC,
             nvdacPool: BASE_NVDAC_POOL,
@@ -268,7 +246,6 @@ contract DeployBaseMainnet is Script {
     function _preflightValidate(DeployParams memory p) internal view {
         if (p.owner == address(0)) revert InvalidExternalContract(p.owner, "OWNER_ADDRESS is zero");
         if (p.treasury == address(0)) revert InvalidExternalContract(p.treasury, "TREASURY_ADDRESS is zero");
-        if (p.keeper == address(0)) revert InvalidExternalContract(p.keeper, "KEEPER_ADDRESS is zero");
 
         if (p.usdc.code.length == 0) revert InvalidExternalContract(p.usdc, "USDC has no bytecode");
         if (p.nvdac.code.length == 0) revert InvalidExternalContract(p.nvdac, "NVDAc has no bytecode");
@@ -400,7 +377,7 @@ contract DeployBaseMainnet is Script {
         if (d.registry.owner() != p.owner) revert VerificationFailed("registry.owner");
         if (d.registry.treasury() != p.treasury) revert VerificationFailed("registry.treasury");
         if (d.registry.operator() != address(0)) revert VerificationFailed("registry.operator != 0");
-        if (p.keeper != p.owner && d.registry.isOwnerOrOperator(p.keeper)) {
+        if (p.keeper != address(0) && p.keeper != p.owner && d.registry.isOwnerOrOperator(p.keeper)) {
             revert VerificationFailed("keeper must have zero admin rights");
         }
         if (d.registry.router() != address(d.router)) revert VerificationFailed("wiring.router");

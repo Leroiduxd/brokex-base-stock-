@@ -1,8 +1,19 @@
-# BROKEX V1 — Guide de Déploiement Base Mainnet (V1 LONG ONLY — NVDAc)
+# BROKEX V1 — Guide & Journal de Déploiement Base Mainnet (V1 LONG ONLY — NVDAc)
 
-> [!CAUTION]
-> **Aucune transaction réelle n'a été envoyée et aucune clé privée n'a été utilisée.**
-> Exécuter impérativement une simulation (`dry-run`) et vérifier chaque paramètre avant tout `--broadcast`.
+---
+
+## 0. Déploiement Officiel Base Mainnet (Chain ID `8453`) — Vérifié sur BaseScan
+
+- **Deployer / Owner / Treasury (Ledger)** : `0x22249D0e6c013aa6d7E183b56e9f31835c763Ce6`
+- **Operator** : `0x0000000000000000000000000000000000000000`
+
+| Contrat | Adresse Base Mainnet | Statut BaseScan |
+|---|---|---|
+| **`BrokexRegistry`** | `0x9fF053AD0A45AD2E237bc7E203eaa272D231F298` | Verified (`Pass - Verified`) |
+| **`BrokexVault`** | `0x7a463b9fB2488c485ee494b43fFDf20448F89148` | Verified (`Pass - Verified`) |
+| **`BrokexRouter`** | `0xCC3841B1F06105614F8FCB21911f311348Fb1d26` | Verified (`Pass - Verified`) |
+| **`LongManager`** | `0x9fa2C73dD528Fd8A448ea8aE282b304cf8f7D24e` | Verified (`Pass - Verified`) |
+| **`ShortManager`** | `0x9Dbc429A4E0B5C45F6b1Df10fD6eD496028148b2` | Verified (`Pass - Verified`) |
 
 ---
 

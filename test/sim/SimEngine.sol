@@ -54,6 +54,19 @@ abstract contract SimEngine is Test {
         uint256 partialRevertMutations;
         uint256 firstViolationCode;
         uint256 aave1WeiRoundings;
+        uint256 cntDeposits;
+        uint256 cntWithdrawals;
+        uint256 cntFifoOps;
+        uint256 cntLongOpens;
+        uint256 cntLongCloses;
+        uint256 cntLongLiqs;
+        uint256 cntShortOpens;
+        uint256 cntShortCloses;
+        uint256 cntShortRecalls;
+        uint256 cntShortLiqs;
+        uint256 cntAaveOps;
+        uint256 cntOrderOps;
+        uint256 cntTimeWarps;
     }
 
     struct StateSnapshot {
@@ -276,6 +289,8 @@ abstract contract SimEngine is Test {
             }
         }
 
+        // Always perform a full per-trader summation check at end of sequence
+        _checkLongAndShortAccounting();
         stats.finalLpPriceWad = _lpPriceWad();
         stats.finalNav = vault.totalAssets();
     }
@@ -370,6 +385,7 @@ abstract contract SimEngine is Test {
 
         vm.prank(actor);
         try vault.deposit(amt, actor) returns (uint256) {
+            stats.cntDeposits++;
             _recordSuccess(true, pBefore, sBefore);
         } catch {
             _recordRevert(snap);
@@ -392,6 +408,7 @@ abstract contract SimEngine is Test {
 
         vm.prank(actor);
         try vault.mint(shares, actor) returns (uint256) {
+            stats.cntDeposits++;
             _recordSuccess(true, pBefore, sBefore);
         } catch {
             _recordRevert(snap);
@@ -415,6 +432,7 @@ abstract contract SimEngine is Test {
         vm.prank(actor);
         if (_rand(2) == 0) {
             try vault.redeem(qty, actor, actor) returns (uint256) {
+                stats.cntWithdrawals++;
                 _recordSuccess(true, pBefore, sBefore);
             } catch {
                 _recordRevert(snap);
@@ -423,6 +441,7 @@ abstract contract SimEngine is Test {
             uint256 assetsOut = vault.previewRedeem(qty);
             if (assetsOut == 0) return;
             try vault.withdraw(assetsOut, actor, actor) returns (uint256) {
+                stats.cntWithdrawals++;
                 _recordSuccess(true, pBefore, sBefore);
             } catch {
                 _recordRevert(snap);
@@ -444,6 +463,7 @@ abstract contract SimEngine is Test {
 
         vm.prank(actor);
         try vault.requestRedeem(qty) returns (uint256) {
+            stats.cntFifoOps++;
             _recordSuccess(true, pBefore, sBefore);
         } catch {
             _recordRevert(snap);
@@ -459,6 +479,7 @@ abstract contract SimEngine is Test {
 
         uint256 batch = 1 + _rand(10);
         try vault.processWithdrawals(batch) returns (uint256, uint256) {
+            stats.cntFifoOps++;
             _recordSuccess(true, pBefore, sBefore);
         } catch {
             _recordRevert(snap);
@@ -478,6 +499,7 @@ abstract contract SimEngine is Test {
         StateSnapshot memory snap = _snap();
         vm.prank(actor);
         try router.openLong(asset, margin, lev, 1, uint48(block.timestamp + 1 hours)) returns (uint128) {
+            stats.cntLongOpens++;
             _recordSuccess(false, 0, 0);
         } catch {
             _recordRevert(snap);
@@ -498,6 +520,7 @@ abstract contract SimEngine is Test {
         StateSnapshot memory snap = _snap();
         vm.prank(actor);
         try router.closeLong(asset, qty, 1, uint48(block.timestamp + 1 hours)) returns (uint256) {
+            stats.cntLongCloses++;
             _recordSuccess(false, 0, 0);
         } catch {
             _recordRevert(snap);
@@ -532,6 +555,7 @@ abstract contract SimEngine is Test {
         StateSnapshot memory snap = _snap();
         vm.prank(keeper);
         try longManager.liquidateLong(asset, actor, qty, 1, uint48(block.timestamp + 1 hours)) {
+            stats.cntLongLiqs++;
             _recordSuccess(false, 0, 0);
         } catch {
             _recordRevert(snap);
@@ -551,6 +575,7 @@ abstract contract SimEngine is Test {
         StateSnapshot memory snap = _snap();
         vm.prank(actor);
         try router.openShort(asset, margin, lev, type(uint128).max, uint48(block.timestamp + 1 hours)) returns (uint128) {
+            stats.cntShortOpens++;
             _recordSuccess(false, 0, 0);
         } catch {
             _recordRevert(snap);
@@ -571,6 +596,7 @@ abstract contract SimEngine is Test {
         StateSnapshot memory snap = _snap();
         vm.prank(actor);
         try router.closeShort(asset, qty, type(uint128).max, uint48(block.timestamp + 1 hours)) returns (uint256) {
+            stats.cntShortCloses++;
             _recordSuccess(false, 0, 0);
         } catch {
             _recordRevert(snap);
@@ -607,6 +633,7 @@ abstract contract SimEngine is Test {
             uint128 qty = _rand(2) == 0 ? 0 : uint128(1 + _rand(p.sharesOwed));
             vm.prank(keeper);
             try shortManager.liquidateShort(asset, actor, qty, 0, uint48(block.timestamp + 1 hours)) {
+                stats.cntShortLiqs++;
                 _recordSuccess(false, 0, 0);
             } catch {
                 _recordRevert(snap);
@@ -617,6 +644,7 @@ abstract contract SimEngine is Test {
             uint128 qty = uint128(def > p.sharesOwed ? p.sharesOwed : def);
             vm.prank(keeper);
             try longManager.recallShort(asset, actor, qty, 0, uint48(block.timestamp + 1 hours)) returns (uint128) {
+                stats.cntShortRecalls++;
                 _recordSuccess(false, 0, 0);
             } catch {
                 _recordRevert(snap);
@@ -738,6 +766,7 @@ abstract contract SimEngine is Test {
             assets[i].pool.setPrice18(nextP);
             assets[i].feed.setPrice(int256(nextP / 1e10));
         }
+        stats.cntTimeWarps++;
         stats.successOps++;
         stats.totalOps++;
         _verifyAllInvariants();
@@ -757,12 +786,14 @@ abstract contract SimEngine is Test {
 
         if (_rand(2) == 0) {
             try vault.rebalanceAave() {
+                stats.cntAaveOps++;
                 _recordSuccess(false, 0, 0);
             } catch {
                 _recordRevert(snap);
             }
         } else {
             try shortManager.rebalanceAave() {
+                stats.cntAaveOps++;
                 _recordSuccess(false, 0, 0);
             } catch {
                 _recordRevert(snap);
@@ -900,7 +931,10 @@ abstract contract SimEngine is Test {
 
     function _verifyAllInvariants() internal {
         _checkAssetSyncAndGlobalUsdc();
-        _checkLongAndShortAccounting();
+        // Run full O(traders * assets) summation every 10 ops (or every op when traders <= 10) to avoid 32MB EVM memory cap
+        if (traders.length <= 10 || stats.successOps % 10 == 0) {
+            _checkLongAndShortAccounting();
+        }
         _checkNavAndLpProtection();
     }
 
@@ -1121,5 +1155,38 @@ abstract contract SimEngine is Test {
             vm.toString(stats.aave1WeiRoundings)
         );
         console2.log(string.concat(a, b, c, d, e, f));
+        string memory g1 = string.concat(
+            "COUNTS|",
+            tag,
+            "|dep=",
+            vm.toString(stats.cntDeposits),
+            "|wd=",
+            vm.toString(stats.cntWithdrawals)
+        );
+        string memory g2 = string.concat(
+            "|fifo=",
+            vm.toString(stats.cntFifoOps),
+            "|lOpen=",
+            vm.toString(stats.cntLongOpens),
+            "|lClose=",
+            vm.toString(stats.cntLongCloses)
+        );
+        string memory g3 = string.concat(
+            "|lLiq=",
+            vm.toString(stats.cntLongLiqs),
+            "|sOpen=",
+            vm.toString(stats.cntShortOpens),
+            "|sClose=",
+            vm.toString(stats.cntShortCloses)
+        );
+        string memory g4 = string.concat(
+            "|sRec=",
+            vm.toString(stats.cntShortRecalls),
+            "|sLiq=",
+            vm.toString(stats.cntShortLiqs),
+            "|aave=",
+            vm.toString(stats.cntAaveOps)
+        );
+        console2.log(string.concat(g1, g2, g3, g4));
     }
 }

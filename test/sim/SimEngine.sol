@@ -67,6 +67,11 @@ abstract contract SimEngine is Test {
         uint256 cntAaveOps;
         uint256 cntOrderOps;
         uint256 cntTimeWarps;
+        uint256 cntLongMarginAdds;
+        uint256 cntShortMarginAdds;
+        uint256 cntRevenueClaims;
+        uint256 cntAdminChanges;
+        uint256 cntForceAndPendingCloses;
     }
 
     struct StateSnapshot {
@@ -539,6 +544,7 @@ abstract contract SimEngine is Test {
         StateSnapshot memory snap = _snap();
         vm.prank(actor);
         try router.addLongMargin(asset, amt) {
+            stats.cntLongMarginAdds++;
             _recordSuccess(false, 0, 0);
         } catch {
             _recordRevert(snap);
@@ -615,6 +621,7 @@ abstract contract SimEngine is Test {
         StateSnapshot memory snap = _snap();
         vm.prank(actor);
         try router.addShortMargin(asset, amt) {
+            stats.cntShortMarginAdds++;
             _recordSuccess(false, 0, 0);
         } catch {
             _recordRevert(snap);
@@ -667,6 +674,7 @@ abstract contract SimEngine is Test {
         StateSnapshot memory snap = _snap();
         vm.prank(keeper);
         try router.executeOrder(oid, slip, uint48(block.timestamp + 1 hours)) {
+            stats.cntOrderOps++;
             _recordSuccess(false, 0, 0);
         } catch {
             _recordRevert(snap);
@@ -700,6 +708,7 @@ abstract contract SimEngine is Test {
                 asset, ot == BrokexTypes.OrderType.LIMIT_OPEN_LONG, amt, lev, trig, uint48(block.timestamp + 7 days)
             ) returns (uint256 oid) {
                 openOrderIds.push(oid);
+                stats.cntOrderOps++;
                 _recordSuccess(false, 0, 0);
             } catch {
                 _recordRevert(snap2);
@@ -730,6 +739,7 @@ abstract contract SimEngine is Test {
         try router.createCloseOrder(asset, ot, closeAmt, trig, 300, uint48(block.timestamp + 7 days)) returns (uint256 oid)
         {
             openOrderIds.push(oid);
+            stats.cntOrderOps++;
             _recordSuccess(false, 0, 0);
         } catch {
             _recordRevert(snap3);
@@ -746,6 +756,7 @@ abstract contract SimEngine is Test {
         StateSnapshot memory snap = _snap();
         vm.prank(oTrader);
         try router.cancelOrder(oid) {
+            stats.cntOrderOps++;
             _recordSuccess(false, 0, 0);
         } catch {
             _recordRevert(snap);
@@ -806,12 +817,14 @@ abstract contract SimEngine is Test {
         vm.prank(owner);
         if (_rand(2) == 0) {
             try longManager.claimRevenue() {
+                stats.cntRevenueClaims++;
                 _recordSuccess(false, 0, 0);
             } catch {
                 _recordRevert(snap);
             }
         } else {
             try shortManager.claimRevenue() {
+                stats.cntRevenueClaims++;
                 _recordSuccess(false, 0, 0);
             } catch {
                 _recordRevert(snap);
@@ -836,6 +849,7 @@ abstract contract SimEngine is Test {
                 })
             ) {
                 vm.stopPrank();
+                stats.cntAdminChanges++;
                 _recordSuccess(false, 0, 0);
                 return;
             } catch {
@@ -848,6 +862,7 @@ abstract contract SimEngine is Test {
             uint16 newApr = uint16(200 + _rand(2000));
             try registry.setAssetShortApr(a, newApr) {
                 vm.stopPrank();
+                stats.cntAdminChanges++;
                 _recordSuccess(false, 0, 0);
                 return;
             } catch {
@@ -868,6 +883,7 @@ abstract contract SimEngine is Test {
                 })
             ) {
                 vm.stopPrank();
+                stats.cntAdminChanges++;
                 _recordSuccess(false, 0, 0);
                 return;
             } catch {
@@ -889,6 +905,7 @@ abstract contract SimEngine is Test {
             uint128 qty = uint128(1 + _rand(lpPos.shares));
             vm.prank(operator);
             try longManager.forceCloseLong(asset, actor, qty, 1, uint48(block.timestamp + 1 hours)) {
+                stats.cntForceAndPendingCloses++;
                 _recordSuccess(false, 0, 0);
             } catch {
                 _recordRevert(snap);
@@ -899,6 +916,7 @@ abstract contract SimEngine is Test {
             uint128 qty = uint128(1 + _rand(spPos.sharesOwed));
             vm.prank(operator);
             try shortManager.forceCloseShort(asset, actor, qty, type(uint128).max, uint48(block.timestamp + 1 hours)) {
+                stats.cntForceAndPendingCloses++;
                 _recordSuccess(false, 0, 0);
             } catch {
                 _recordRevert(snap);
@@ -909,6 +927,7 @@ abstract contract SimEngine is Test {
                 if (block.timestamp > plcDeadline) {
                     vm.prank(keeper);
                     try longManager.expirePendingLongClose(asset, actor) {
+                        stats.cntForceAndPendingCloses++;
                         _recordSuccess(false, 0, 0);
                     } catch {
                         _recordRevert(snap);
@@ -916,6 +935,7 @@ abstract contract SimEngine is Test {
                 } else {
                     vm.prank(keeper);
                     try longManager.executePendingLongClose(asset, actor, uint48(block.timestamp + 1 hours)) {
+                        stats.cntForceAndPendingCloses++;
                         _recordSuccess(false, 0, 0);
                     } catch {
                         _recordRevert(snap);
@@ -1188,5 +1208,28 @@ abstract contract SimEngine is Test {
             vm.toString(stats.cntAaveOps)
         );
         console2.log(string.concat(g1, g2, g3, g4));
+        string memory h1 = string.concat(
+            "COUNTS2|",
+            tag,
+            "|lMargin=",
+            vm.toString(stats.cntLongMarginAdds),
+            "|sMargin=",
+            vm.toString(stats.cntShortMarginAdds)
+        );
+        string memory h2 = string.concat(
+            "|orders=",
+            vm.toString(stats.cntOrderOps),
+            "|warps=",
+            vm.toString(stats.cntTimeWarps),
+            "|revClaim=",
+            vm.toString(stats.cntRevenueClaims)
+        );
+        string memory h3 = string.concat(
+            "|admin=",
+            vm.toString(stats.cntAdminChanges),
+            "|forcePend=",
+            vm.toString(stats.cntForceAndPendingCloses)
+        );
+        console2.log(string.concat(h1, h2, h3));
     }
 }

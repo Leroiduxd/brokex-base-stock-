@@ -818,6 +818,8 @@ contract LongManager is IUniswapV3SwapCallback, ReentrancyGuard {
     {
         uint256 paidToVault = Math.min(usdcProceeds, debtDue);
         badDebt = debtDue - paidToVault;
+        // Voluntary closes must never socialize bad debt onto LPs; underwater positions settle via TWAP-bounded liquidation
+        if (badDebt > 0 && !p.isLiquidation && !p.isForced) revert BrokexTypes.SlippageExceeded();
 
         uint256 actualFee;
         uint256 traderPayout;

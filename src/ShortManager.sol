@@ -624,7 +624,7 @@ contract ShortManager is IUniswapV3SwapCallback, ReentrancyGuard {
         BrokexTypes.AssetConfig memory cfg = registry.getAssetConfig(p.asset);
 
         // Exact Output Stock buyback directly on Aerodrome CLPool
-        (usdcCost, backstopUsed) = _swapExactOutputStockForShortClose(cfg, p, pos.collateralUsdc, isFull);
+        (usdcCost, backstopUsed) = _swapExactOutputStockForShortClose(cfg, p, pos.collateralUsdc);
 
         // Physically return exact bought shares to LongManager BEFORE reducing debt
         {
@@ -759,8 +759,7 @@ contract ShortManager is IUniswapV3SwapCallback, ReentrancyGuard {
     function _swapExactOutputStockForShortClose(
         BrokexTypes.AssetConfig memory cfg,
         ShortCloseParams memory p,
-        uint256 posCollateralAvailable,
-        bool isFull
+        uint256 posCollateralAvailable
     ) internal returns (uint256 usdcCost, uint256 backstopUsed) {
         bool zeroForOne = cfg.usdcIsToken0; // USDC -> Stock
         uint160 sqrtPriceLimit = zeroForOne ? AerodromeLib.MIN_SQRT_RATIO + 1 : AerodromeLib.MAX_SQRT_RATIO - 1;
@@ -770,7 +769,7 @@ contract ShortManager is IUniswapV3SwapCallback, ReentrancyGuard {
             asset: p.asset,
             trader: p.trader,
             isOpen: false,
-            allowBackstop: p.isLiquidation || p.isRecall || p.isForced || isFull,
+            allowBackstop: p.isLiquidation || p.isRecall || p.isForced,
             sharesToClose: p.sharesToClose,
             slippageBound: p.maxUsdcIn,
             positionCollateralAvailable: posCollateralAvailable,

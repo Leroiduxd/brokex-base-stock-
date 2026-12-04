@@ -185,4 +185,46 @@ contract BrokexAdversarialManagersTest is BaseTest {
         vm.expectRevert(BrokexTypes.NoRecallNeeded.selector);
         longManager.recallShort(address(nvda), shortTrader1, 1e8, 0, _dl());
     }
+
+    // -------------------------------------------------------------------------
+    // 8. BRX-01: Voluntary Close Cannot Drain LP Backstop or Create Bad Debt
+    // -------------------------------------------------------------------------
+    function test_Attack_BRX01_VoluntaryCloseCannotSocializeLossOntoLPs() public {
+        // Setup healthy long + short inventory
+        vm.prank(trader1);
+        uint128 longSh = router.openLong(address(nvda), 10_000e6, 20_000, 1, _dl());
+        vm.prank(shortTrader1);
+        uint128 shortSh = router.openShort(address(nvda), 1_000e6, 20_000, type(uint128).max, _dl());
+
+        // Simulate stale Chainlink (e.g. weekend / overnight > 24h) so verifySwapExecution is bypassed
+        vm.warp(block.timestamp + 25 hours);
+        uint256 navBefore = vault.totalAssets();
+
+        // A) Short flash-loan spot manipulation to 30x (TWAP stays $150 -> position healthy at TWAP)
+        nvdaPool.setSpotPrice18(4_500e18);
+        assertFalse(shortManager.getShortHealth(shortTrader1, address(nvda)).liquidatable);
+
+        vm.prank(shortTrader1);
+        vm.expectRevert(BrokexTypes.BackstopInsufficient.selector);
+        router.closeShort(address(nvda), shortSh, type(uint128).max, _dl());
+        assertEq(vault.totalAssets(), navBefore, "Vault NAV untouched by short voluntary close attack");
+
+        // B) Long flash-loan spot manipulation to -70% (TWAP stays $150 -> position healthy at TWAP)
+        // Close only free (unborrowed) shares so the check reaches BRX-01 instead of InsufficientFreeShares
+        nvdaPool.setSpotPrice18(45e18);
+        assertFalse(longManager.getLongHealth(trader1, address(nvda)).liquidatable);
+
+        uint128 freeLongSh = longSh - shortSh;
+        vm.prank(trader1);
+        vm.expectRevert(BrokexTypes.SlippageExceeded.selector);
+        router.closeLong(address(nvda), freeLongSh, 0, _dl());
+        assertEq(vault.totalAssets(), navBefore, "Vault NAV untouched by long voluntary close attack");
+
+        // C) Genuine market crash (both spot & TWAP crash) -> liquidation of free shares still settles cleanly!
+        nvdaPool.setPrice18(60e18);
+        assertTrue(longManager.getLongHealth(trader1, address(nvda)).liquidatable);
+        vm.prank(keeper);
+        longManager.liquidateLong(address(nvda), trader1, freeLongSh, 1, _dl());
+        assertEq(longManager.getPosition(trader1, address(nvda)).shares, shortSh);
+    }
 }
